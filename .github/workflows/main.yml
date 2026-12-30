@@ -1,0 +1,70 @@
+name: Release
+
+# Publish a new version:
+#   1. change version in main/package.json (npm version --no-git-tag-version X.Y.Z)
+#   2. git tag vX.Y.Z && git push origin vX.Y.Z
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+env:
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  renderer:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v6
+    - uses: actions/setup-node@v6
+      with:
+        node-version: 24
+    - name: Tag must match the version of app
+      run: test "$GITHUB_REF_NAME" = "v$(node -p "require('./main/package.json').version")"
+    - run: npm ci
+      working-directory: ./renderer
+    - run: npm run lint
+      working-directory: ./renderer
+    - run: npx vitest run
+      working-directory: ./renderer
+    - run: npm run build
+      working-directory: ./renderer
+    - uses: actions/upload-artifact@v7
+      with:
+        name: renderer-dist
+        path: ./renderer/dist
+        retention-days: 1
+    - name: Create draft
+      run: gh release view "$GITHUB_REF_NAME" || gh release create "$GITHUB_REF_NAME" --draft --verify-tag --generate-notes --title "${GITHUB_REF_NAME#v}"
+
+  package:
+    needs: renderer
+    strategy:
+      matrix:
+        os: [windows-2025, ubuntu-22.04]
+    runs-on: ${{ matrix.os }}
+    steps:
+    - uses: actions/checkout@v6
+    - uses: actions/setup-node@v6
+      with:
+        node-version: 24
+    - uses: actions/download-artifact@v8
+      with:
+        name: renderer-dist
+        path: ./renderer/dist
+    - run: npm ci
+      working-directory: ./main
+    - run: npm run build
+      working-directory: ./main
+    - run: npm run package "--" -p always
+      working-directory: ./main
+
+  # updater must never see a release without files
+  publish:
+    needs: package
+    runs-on: ubuntu-latest
+    steps:
+    - run: gh release edit "$GITHUB_REF_NAME" --draft=false --latest --repo "$GITHUB_REPOSITORY"
