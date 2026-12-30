@@ -1,7 +1,9 @@
 <template>
   <div>
-    <div class="flex justify-between">
-      <div class="flex flex-wrap items-center gap-2 pb-3">
+    <div class="relative flex justify-center px-10">
+      <div
+        class="flex flex-wrap items-center justify-center gap-x-1 gap-y-0.5 pb-1"
+      >
         <filter-btn-numeric
           v-if="filters.socketNumber"
           :filter="filters.socketNumber"
@@ -164,7 +166,7 @@
       </div>
       <div
         v-if="showItemEditor !== 'none'"
-        class="flex h-8 w-8 shrink-0 items-center justify-center rounded border border-gray-500 bg-gray-900"
+        class="absolute right-0 top-0 flex h-8 w-8 items-center justify-center rounded border border-gray-500 bg-gray-900"
       >
         <popover :delay="[0, 500]" placement="right">
           <template #target>
@@ -190,11 +192,7 @@
       </div>
     </div>
     <!-- Handled parse error -->
-    <div
-      v-if="!statsVisibility.disabled && hasStats"
-      class="mb-4"
-      :class="presets.length > 1 ? 'mt-1' : 'mt-4'"
-    >
+    <div v-if="!statsVisibility.disabled && hasStats" class="mb-2">
       <div class="flex" v-if="presets.length > 1">
         <div class="w-5 border-b border-gray-700" />
         <div
@@ -211,14 +209,22 @@
         <div class="flex-1 border-b border-gray-700" />
       </div>
       <form @submit.prevent="handleStatsSubmit">
-        <filter-modifier
-          v-for="filter of filteredStats"
+        <template
+          v-for="(filter, idx) of filteredStats"
           :key="filter.tag + '/' + filter.text"
-          :filter="filter"
-          :item="item"
-          :show-sources="showFilterSources"
-          @submit="handleStatsSubmit"
-        />
+        >
+          <div
+            v-if="isNewSection(filter, filteredStats[idx - 1])"
+            class="evaluate-separator"
+          />
+          <filter-modifier
+            :filter="filter"
+            :item="item"
+            :show-sources="showFilterSources"
+            @submit="handleStatsSubmit"
+          />
+        </template>
+        <div class="evaluate-separator" />
         <div
           v-if="!filteredStats.length && !showUnknownMods"
           class="border-b border-gray-700 py-2"
@@ -262,24 +268,15 @@
         <input type="submit" class="hidden" />
       </form>
       <div class="flex gap-x-4">
-        <button
-          @click="statsVisibility.disabled = !statsVisibility.disabled"
-          class="w-40 rounded-b bg-gray-700 px-2 py-1 leading-none text-gray-400"
-        >
-          {{ t("filters.collapse") }}
-          <i class="fas fa-chevron-up pl-1 text-xs text-gray-600"></i>
-        </button>
         <ui-toggle
           v-if="filteredStats.length !== stats.length"
           v-model="showHidden"
-          class="pt-2 text-gray-400"
+          class="text-gray-400"
           >{{ t(hiddenLabel) }}</ui-toggle
         >
-        <ui-toggle
-          v-model="showFilterSources"
-          class="ml-auto pt-2 text-gray-400"
-          >{{ t("filters.mods_toggle") }}</ui-toggle
-        >
+        <ui-toggle v-model="showFilterSources" class="ml-auto text-gray-400">{{
+          t("filters.mods_toggle")
+        }}</ui-toggle>
       </div>
     </div>
   </div>
@@ -301,7 +298,7 @@ import FilterModifier from "./FilterModifier.vue";
 import FilterBtnNumeric from "./FilterBtnNumeric.vue";
 import FilterBtnLogical from "./FilterBtnLogical.vue";
 import UnknownModifier from "./UnknownModifier.vue";
-import { ItemFilters, StatFilter } from "./interfaces";
+import { FilterTag, ItemFilters, StatFilter } from "./interfaces";
 import {
   ParsedItem,
   ItemRarity,
@@ -429,6 +426,11 @@ export default defineComponent({
           return props.stats.filter((s) => !s.hidden);
         }
       }),
+      isNewSection(filter: StatFilter, prev: StatFilter | undefined) {
+        const section = ({ tag }: StatFilter) =>
+          tag === FilterTag.Property || tag === FilterTag.Pseudo ? tag : "mods";
+        return !prev || section(prev) !== section(filter);
+      },
       showUnknownMods,
       hasStats: computed(
         () =>

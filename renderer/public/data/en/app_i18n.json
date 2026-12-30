@@ -330,6 +330,14 @@
     "new_mods_icon": "Show icon for new mods"
   },
   "trade_result": {
+    "estimate": "Estimated value",
+    "estimate_range": "Range:",
+    "estimate_reliability": "Reliability:",
+    "reliability_high": "high",
+    "reliability_medium": "medium",
+    "reliability_low": "low",
+    "estimate_based_on": "From the {0} cheapest matching listings",
+    "estimate_none": "No matching listings",
     "error": "Trade site request failed",
     "matched": "Matched: {0}",
     "trade": "Trade",
@@ -412,6 +420,8 @@
     "alpha_beta_coe": "Use beta.craftofexile.com"
   },
   "price_check": {
+    "profile_quick": "Quick price",
+    "profile_broad": "Broad (-{0}%)",
     "search_hint": "Select the important stats, then click “Search”. Listings with prices appear here.",
     "name": "Price check",
     "hotkey": "Auto-hide Mode",

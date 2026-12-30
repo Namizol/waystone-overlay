@@ -317,6 +317,14 @@
     "new_mods_icon": "Symbol für neue Modifikatoren anzeigen"
   },
   "trade_result": {
+    "estimate": "Geschätzter Wert",
+    "estimate_range": "Spanne:",
+    "estimate_reliability": "Zuverlässigkeit:",
+    "reliability_high": "hoch",
+    "reliability_medium": "mittel",
+    "reliability_low": "niedrig",
+    "estimate_based_on": "Aus den {0} günstigsten passenden Angeboten",
+    "estimate_none": "Keine passenden Angebote",
     "error": "Anfrage an die Handelsseite fehlgeschlagen",
     "matched": "Übereinstimmend: {0}",
     "trade": "Handel",
@@ -397,6 +405,8 @@
   "Save": "Speichern",
   "Cancel": "Abbrechen",
   "price_check": {
+    "profile_quick": "Schnellpreis",
+    "profile_broad": "Breit (-{0} %)",
     "search_hint": "Wichtige Werte ankreuzen und dann auf „Preise suchen“ klicken. Die Angebote mit Preisen erscheinen hier.",
     "name": "Preisprüfung",
     "hotkey": "Modus mit automatischem Verstecken",

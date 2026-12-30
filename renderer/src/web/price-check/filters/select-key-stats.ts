@@ -1,10 +1,25 @@
 import { FilterTag, type StatFilter } from "./interfaces";
 
-const MAX_SELECTED = 3;
+const MAX_SELECTED = 4;
 const FALLBACK_SELECTED = 2;
 const GOOD_TIER = 2;
 
 const DPS = ["Total DPS: #", "Physical DPS: #", "Elemental DPS: #"];
+
+const ATTACK_SPEED = "Attacks per Second: #";
+
+// even the best tier hardly changes the price
+const UNIMPORTANT = [
+  "# to Accuracy Rating",
+  "#% increased Light Radius",
+  "#% reduced Attribute Requirements",
+  "# to Strength",
+  "# to Dexterity",
+  "# to Intelligence",
+  "# to Stun Threshold",
+  "#% increased Mana Regeneration Rate",
+  "# Life Regeneration per second",
+];
 
 const VALUABLE = [
   "Armour: #",
@@ -33,6 +48,8 @@ export function selectKeyStats(stats: StatFilter[]): void {
     .sort((a, b) => (b.roll?.value ?? 0) - (a.roll?.value ?? 0));
   if (dps.length) {
     selected.add(dps[0]);
+    const speed = visible.find((stat) => stat.statRef === ATTACK_SPEED);
+    if (speed && bestTier(speed) <= GOOD_TIER) selected.add(speed);
   } else {
     for (const ref of VALUABLE) {
       const stat = visible.find((stat) => stat.statRef === ref);
@@ -45,7 +62,9 @@ export function selectKeyStats(stats: StatFilter[]): void {
     .map((stat) => ({ stat, tier: bestTier(stat) }))
     .sort((a, b) => a.tier - b.tier);
   for (const { stat, tier } of byTier) {
-    if (tier <= GOOD_TIER) selected.add(stat);
+    if (tier <= GOOD_TIER && !UNIMPORTANT.includes(stat.statRef)) {
+      selected.add(stat);
+    }
   }
   if (!selected.size) {
     for (const { stat } of byTier.slice(0, FALLBACK_SELECTED)) {

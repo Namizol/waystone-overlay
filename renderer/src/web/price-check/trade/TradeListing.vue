@@ -1,5 +1,9 @@
 <template>
   <div v-if="!error" class="layout-column min-h-0" style="height: auto">
+    <price-estimate
+      :results="estimateResults"
+      :loading="isSearching && !estimateResults.length"
+    />
     <div class="mb-2 flex pl-2">
       <div class="mr-2 flex items-baseline text-gray-500">
         <span class="mr-1">{{ t(":matched") }}</span>
@@ -148,6 +152,7 @@ import { artificialSlowdown } from "./artificial-slowdown";
 import ItemQuickPrice from "@/web/ui/ItemQuickPrice.vue";
 import OnlineFilter from "./OnlineFilter.vue";
 import TradeLinks from "./TradeLinks.vue";
+import PriceEstimate from "./PriceEstimate.vue";
 import TradeItem from "./TradeItem.vue";
 import { useTradeApi } from "./trade-api";
 import { GEM, GRANTS_REAL_SKILL } from "@/parser/meta";
@@ -166,10 +171,12 @@ export default defineComponent({
     ItemSumPrice,
     OnlineFilter,
     TradeLinks,
+    PriceEstimate,
     TradeItem,
     UiErrorBox,
     UiPopover,
   },
+  emits: ["empty"],
   props: {
     filters: {
       type: Object as PropType<ItemFilters>,
@@ -184,7 +191,7 @@ export default defineComponent({
       required: true,
     },
   },
-  setup(props) {
+  setup(props, ctx) {
     const widget = computed(() => AppConfig<PriceCheckWidget>("price-check")!);
     watch(
       () => props.item,
@@ -198,12 +205,16 @@ export default defineComponent({
 
     // our own limiter tells how long to wait, no need to click for that
     let retryTimer: ReturnType<typeof setTimeout> | undefined;
+    const isSearching = ref(true);
     let lastSearch = 0;
     async function execSearch() {
       clearTimeout(retryTimer);
       const id = ++lastSearch;
+      isSearching.value = true;
       await search(props.filters, props.stats, props.item);
       if (id !== lastSearch) return;
+      isSearching.value = false;
+      if (!error.value && searchResult.value?.total === 0) ctx.emit("empty");
       const seconds = error.value?.match(/^Retry after (\d+) seconds$/)?.[1];
       if (!seconds || Number(seconds) > MAX_AUTO_RETRY_SECONDS) return;
       retryTimer = setTimeout(execSearch, (Number(seconds) + 1) * 1000);
@@ -251,6 +262,8 @@ export default defineComponent({
     return {
       t,
       list: searchResult,
+      isSearching,
+      estimateResults: groupedResults,
       groupedResults: computed(() => {
         if (!slowdown.isReady.value) {
           return Array<undefined>(SHOW_RESULTS);

@@ -40,6 +40,20 @@ describe("selectKeyStats", () => {
       ]),
     ).toEqual(["Physical DPS: #"]);
   });
+  it("adds good attack speed and mods, but no unimportant ones", () => {
+    expect(
+      select([
+        stat("Physical DPS: #", { value: 133 }),
+        stat("Attacks per Second: #", { tier: 2 }),
+        explicit("# to Accuracy Rating", 1),
+        explicit("# to Level of all Melee Skills", 2),
+      ]),
+    ).toEqual([
+      "Physical DPS: #",
+      "Attacks per Second: #",
+      "# to Level of all Melee Skills",
+    ]);
+  });
   it("combines defences and good tiers up to the limit", () => {
     expect(
       select([
@@ -50,6 +64,7 @@ describe("selectKeyStats", () => {
         stat("#% total Elemental Resistance"),
       ]),
     ).toEqual([
+      "good",
       "Armour: #",
       "+# total maximum Life",
       "#% total Elemental Resistance",

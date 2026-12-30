@@ -30,6 +30,7 @@ import { Cache } from "./Cache";
 import { parseAffixStrings } from "@/parser/Parser";
 import {
   CoreCurrency,
+  CurrencyValue,
   displayRounding,
   DivCurrency,
   usePoeninja,
@@ -550,6 +551,7 @@ export interface PricingResult {
   priceCurrencyRank?: number;
   normalizedPrice?: string;
   normalizedPriceCurrency?: CoreCurrency;
+  normalizedValue?: CurrencyValue;
   isMine: boolean;
   hasNote: boolean;
   isInstantBuyout: boolean;
@@ -1424,6 +1426,7 @@ export async function requestResults(
       priceCurrencyRank,
       normalizedPrice,
       normalizedPriceCurrency,
+      normalizedValue: normalizedCurrency,
       hasNote: result.item.note != null,
       isMine: result.listing.account.name === opts.accountName,
       isInstantBuyout: result.listing.fee != null,

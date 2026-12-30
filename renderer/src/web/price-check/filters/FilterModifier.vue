@@ -6,34 +6,25 @@
       </div>
     </div>
     <div class="flex min-w-0 flex-1 flex-col">
-      <div class="flex items-baseline justify-between pb-px">
+      <div class="flex items-center gap-x-1">
+        <div
+          class="w-6 shrink-0 text-xs"
+          :class="affix?.isPrefix ? 'text-red-400' : 'text-blue-400'"
+        >
+          {{ affix?.label }}
+        </div>
         <button
-          class="flex min-w-0 items-baseline text-left"
+          class="min-w-0 flex-1 text-center leading-tight"
           @click="toggleFilter"
           type="button"
         >
-          <i
-            class="w-5"
-            :class="{
-              'far fa-square text-gray-500': isDisabled,
-              'fas fa-check-square': !isDisabled,
-            }"
-          ></i>
-          <div
-            class="search-text relative mr-1 flex min-w-0 flex-1"
-            style="line-height: 1rem"
-          >
-            <span class="truncate"
-              ><item-modifier-text
-                :text="showShortText ? shortText : text"
-                :roll="roll?.value"
-            /></span>
-            <span class="search-text-full whitespace-pre-wrap"
-              ><item-modifier-text :text="text" :roll="roll?.value"
-            /></span>
-          </div>
+          <span :class="[$style.stat, { [$style.selected]: !isDisabled }]"
+            ><item-modifier-text
+              :text="showShortText ? shortText : text"
+              :roll="roll?.value"
+          /></span>
         </button>
-        <div class="flex items-baseline gap-x-1">
+        <div class="flex w-24 shrink-0 items-center justify-end gap-x-1">
           <div
             v-if="showAugmentNotice"
             :class="$style['qualityLabel']"
@@ -48,10 +39,7 @@
               class="h-5 min-h-5 w-5 min-w-5"
             />
           </div>
-          <div v-if="showQ20Notice" :class="$style['qualityLabel']">
-            {{ t("item.prop_quality", [calcQuality]) }}
-          </div>
-          <div class="flex gap-x-px">
+          <div class="flex gap-x-px" :class="$style.inputs">
             <input
               :class="$style['rollInput']"
               :placeholder="t('min')"
@@ -84,7 +72,7 @@
         </div>
       </div>
       <div class="flex">
-        <div class="flex w-5 items-start">
+        <div class="flex w-6 shrink-0 items-start pr-1">
           <ui-popover
             v-if="isHidden"
             tag-name="div"
@@ -107,14 +95,18 @@
         </div>
 
         <div class="flex flex-1 flex-col gap-1">
-          <div class="flex flex-1 items-start gap-x-2">
+          <div class="flex flex-1 items-start justify-center gap-x-2">
+            <span
+              v-if="showQ20Notice"
+              class="text-xs leading-none text-gray-600"
+              >{{ t("item.prop_quality", [calcQuality]) }}</span
+            >
             <span v-if="showTag" :class="[$style['tag'], $style[`tag-${tag}`]]"
               >{{ t(`filters.tag_${tag.replace("-", "_")}`)
               }}{{
                 filter.sources.length > 1 ? ` x ${filter.sources.length}` : null
               }}</span
             >
-            <filter-modifier-tiers :filter="filter" :item="item" />
             <filter-modifier-item-has-empty
               :filter="filter"
               v-if="tradeId === 'item.has_empty_modifier'"
@@ -135,7 +127,7 @@
           :dp="roll.dp"
           :bounds="roll.bounds"
         />
-        <div style="width: calc(2 * 3rem + 1px)" />
+        <div class="w-24 shrink-0" />
       </div>
     </div>
     <div class="flex flex-col">
@@ -152,14 +144,8 @@ import StatRollSlider from "../../ui/StatRollSlider.vue";
 import ItemModifierText from "../../ui/ItemModifierText.vue";
 import ModifierAnointment from "./FilterModifierAnointment.vue";
 import FilterModifierItemHasEmpty from "./FilterModifierItemHasEmpty.vue";
-import FilterModifierTiers from "./FilterModifierTiers.vue";
 import { AppConfig } from "@/web/Config";
-import {
-  ItemCategory,
-  itemIsModifiable,
-  ItemRarity,
-  ParsedItem,
-} from "@/parser";
+import { ItemCategory, itemIsModifiable, ParsedItem } from "@/parser";
 import { FilterTag, StatFilter, INTERNAL_TRADE_IDS } from "./interfaces";
 import SourceInfo from "./SourceInfo.vue";
 import FilterModifierItemIsElemental from "./FilterModifierItemIsElemental.vue";
@@ -170,7 +156,6 @@ export default defineComponent({
     ItemModifierText,
     ModifierAnointment,
     FilterModifierItemHasEmpty,
-    FilterModifierTiers,
     SourceInfo,
     StatRollSlider,
     UiPopover,
@@ -195,16 +180,23 @@ export default defineComponent({
     const showTag = computed(
       () =>
         props.filter.tag !== FilterTag.Property &&
+        props.filter.tag !== FilterTag.Explicit &&
+        props.filter.tag !== FilterTag.Pseudo &&
         props.filter.tradeId[0] !== "item.has_empty_modifier" &&
         props.item.info.refName !== "Chronicle of Atzoatl" &&
         props.item.info.refName !== "Mirrored Tablet" &&
-        props.item.info.refName !== "Filled Coffin" &&
-        !(
-          props.item.rarity === ItemRarity.Unique &&
-          (props.filter.tag === FilterTag.Explicit ||
-            props.filter.tag === FilterTag.Pseudo)
-        ),
+        props.item.info.refName !== "Filled Coffin",
     );
+
+    // same as in the game: P1 is prefix of the best tier, S2 is suffix
+    const affix = computed(() => {
+      const { sources } = props.filter;
+      if (sources.length !== 1) return null;
+      const { generation, tier } = sources[0].modifier.info;
+      if (generation !== "prefix" && generation !== "suffix") return null;
+      const isPrefix = generation === "prefix";
+      return { isPrefix, label: `${isPrefix ? "P" : "S"}${tier ?? ""}` };
+    });
 
     const showAugmentNotice = computed(() => {
       if (props.filter.editorAdded) {
@@ -323,6 +315,7 @@ export default defineComponent({
 
     return {
       t,
+      affix,
       showTag,
       showAugmentNotice,
       showQ20Notice,
@@ -400,18 +393,38 @@ export default defineComponent({
 
 <style lang="postcss" module>
 .filter {
-  @apply py-2;
-  @apply border-b border-gray-700;
+  padding: 0.0625rem 0;
   display: flex;
   position: relative;
+}
+
+.stat {
+  @apply cursor-pointer px-1;
+  box-decoration-break: clone;
+
+  &:hover {
+    background: #2b2b2b;
+  }
+
+  &.selected {
+    background: #45454a;
+  }
+}
+
+/* limits matter only for selected stats */
+.filter:not(:hover) .stat:not(.selected) {
+  opacity: 0.75;
+}
+.filter:not(:hover):not(:focus-within):not(:has(.selected)) .inputs {
+  visibility: hidden;
 }
 
 .rollInput {
   @apply bg-gray-900;
   @apply text-gray-300;
   @apply text-center;
-  @apply w-12;
-  @apply px-1;
+  width: 2.875rem;
+  line-height: 1.125rem;
   @apply border border-transparent;
 
   &:first-child {

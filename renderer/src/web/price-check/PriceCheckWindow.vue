@@ -19,10 +19,11 @@
       :style="{
         'width': `${WINDOW_WIDTH}rem`,
         'height': isBrowserShown ? undefined : 'auto',
-        'max-height': isBrowserShown ? undefined : '70%',
+        'max-height': isBrowserShown ? undefined : '80%',
       }"
     >
       <AppTitleBar
+        style="background: #0b0b0b"
         @close="closePriceCheck"
         @click="openLeagueSelection"
         :title="title"
@@ -58,7 +59,7 @@
         <i v-else-if="xchgRateLoading()" class="fas fa-dna fa-spin px-2" />
         <div v-else class="w-8" />
       </AppTitleBar>
-      <div class="layout-column min-h-0 grow bg-gray-800">
+      <div class="evaluate-window layout-column min-h-0 grow">
         <background-info />
         <check-position-circle
           v-if="showCheckPos"
@@ -459,3 +460,38 @@ export default defineComponent({
   },
 });
 </script>
+
+<style lang="postcss">
+.evaluate-window {
+  background: #141312;
+}
+.evaluate-panel {
+  background: #0b0b0b;
+  border: 1px solid #3b3122;
+}
+.evaluate-header {
+  padding: 0.25rem 0.5rem;
+  background: linear-gradient(to bottom, #2b2415, #14110b);
+  border: 1px solid #8a6d3b;
+}
+.evaluate-separator {
+  height: 1px;
+  margin: 0.25rem auto;
+  width: 60%;
+  background: linear-gradient(to right, transparent, #a0803f, transparent);
+}
+.evaluate-window .table-stripped tbody tr:nth-child(odd) {
+  background: #201e1c;
+}
+.evaluate-window .trade-table-heading,
+.evaluate-window .filter-name {
+  background: transparent;
+}
+.evaluate-window .trade-table-heading {
+  background: #141312;
+}
+.evaluate-window .filter-name {
+  justify-content: center;
+  margin-bottom: 0.125rem;
+}
+</style>

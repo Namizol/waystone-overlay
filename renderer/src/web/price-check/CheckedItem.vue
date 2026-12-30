@@ -1,24 +1,41 @@
 <template>
-  <div v-if="noUniqueSelection" class="layout-column min-h-0 p-4">
-    <filter-name :filters="itemFilters" :item="item" />
-    <!-- <price-prediction v-if="showPredictedPrice" class="mb-4" :item="item" /> -->
-    <!-- <price-trend v-else :item="item" :filters="itemFilters" /> -->
-    <price-trend :item="item" :filters="itemFilters" />
-    <filters-block
-      ref="filtersComponent"
-      :filters="itemFilters"
-      :stats="itemStats"
-      :item="item"
-      :presets="presets"
-      @preset="selectPreset"
-      @submit="doSearch = true"
-    />
+  <div v-if="noUniqueSelection" class="layout-column min-h-0 p-2">
+    <item-header :item="item" />
+    <div class="evaluate-panel mb-2 px-1 pb-1.5 pt-1">
+      <filter-name :filters="itemFilters" :item="item" />
+      <!-- <price-prediction v-if="showPredictedPrice" class="mb-4" :item="item" /> -->
+      <!-- <price-trend v-else :item="item" :filters="itemFilters" /> -->
+      <price-trend :item="item" :filters="itemFilters" />
+      <filters-block
+        ref="filtersComponent"
+        :filters="itemFilters"
+        :stats="itemStats"
+        :item="item"
+        :presets="presets"
+        @preset="selectPreset"
+        @submit="doSearch = true"
+      />
+      <div
+        v-if="itemStats.length && tradeAPI === 'trade'"
+        class="flex justify-center gap-x-4"
+      >
+        <ui-radio
+          v-for="id of ['quick', 'broad'] as const"
+          :key="id"
+          :model-value="profile"
+          :value="id"
+          @update:model-value="setProfile(id)"
+          >{{ t(`price_check.profile_${id}`, [broadRange]) }}</ui-radio
+        >
+      </div>
+    </div>
     <trade-listing
       v-if="tradeAPI === 'trade' && doSearch"
       ref="tradeService"
       :filters="itemFilters"
       :stats="itemStats"
       :item="item"
+      @empty="handleNoResults"
     />
     <trade-bulk
       v-if="tradeAPI === 'bulk' && doSearch"
@@ -86,11 +103,14 @@ import TradeLinks from "./trade/TradeLinks.vue";
 import { apiToSatisfySearch, getTradeEndpoint } from "./trade/common";
 import PriceTrend from "./trends/PriceTrend.vue";
 import FiltersBlock from "./filters/FiltersBlock.vue";
+import { widenProperty } from "./filters/broad-range";
 import { selectKeyStats } from "./filters/select-key-stats";
 import { createPresets } from "./filters/create-presets";
 import PricePrediction from "./price-prediction/PricePrediction.vue";
 import StackValue from "./stack-value/StackValue.vue";
 import FilterName from "./filters/FilterName.vue";
+import ItemHeader from "./filters/ItemHeader.vue";
+import UiRadio from "@/web/ui/UiRadio.vue";
 import Tip from "../help/Tip.vue";
 import { createTradeRequest } from "./trade/pathofexile-trade";
 import { AppConfig, TipsFrequency } from "@/web/Config";
@@ -114,6 +134,8 @@ export default defineComponent({
     PriceTrend,
     FiltersBlock,
     FilterName,
+    ItemHeader,
+    UiRadio,
     StackValue,
     Tip,
     ItemCheckLinks,
@@ -148,6 +170,52 @@ export default defineComponent({
     const doSearch = ref(false);
     const tradeAPI = ref<"trade" | "bulk">("bulk");
 
+    const profile = ref<"quick" | "broad">("quick");
+    const broadRange = computed(() => widget.value.searchStatRange || 10);
+
+    function makePresets(item: ParsedItem, currency: string | null) {
+      return createPresets(item, {
+        league: leagues.selectedId.value!,
+        collapseListings: widget.value.collapseListings,
+        activateStockFilter: widget.value.activateStockFilter,
+        searchStatRange: profile.value === "quick" ? 0 : broadRange.value,
+        useEn:
+          (AppConfig().language === "cmn-Hant" &&
+            AppConfig().realm === "pc-ggg") ||
+          AppConfig().preferredTradeSite === "www",
+        currency,
+        listingType: widget.value.listingType,
+        defaultAllSelected: widget.value.defaultAllSelected,
+      });
+    }
+
+    /** Changes only the ranges, everything selected by user is kept */
+    function setProfile(id: "quick" | "broad") {
+      if (profile.value === id) return;
+      profile.value = id;
+      const fresh = makePresets(props.item, itemFilters.value.trade.currency);
+      for (const preset of presets.value.presets) {
+        const source = fresh.presets.find((_) => _.id === preset.id);
+        for (const stat of preset.stats) {
+          const roll = source?.stats.find(
+            (_) => _.tag === stat.tag && _.statRef === stat.statRef,
+          )?.roll;
+          if (!roll || !stat.roll) continue;
+          stat.roll.default = roll.default;
+          stat.roll.min = roll.min;
+          stat.roll.max = roll.max;
+          if (id === "broad") widenProperty(stat, broadRange.value);
+        }
+      }
+      nextTick(() => {
+        doSearch.value = true;
+      });
+    }
+
+    function handleNoResults() {
+      if (autoSearch.value && profile.value === "quick") setProfile("broad");
+    }
+
     const autoSearch = computed(() =>
       props.advancedCheck
         ? widget.value.lockedInitialSearch
@@ -178,24 +246,15 @@ export default defineComponent({
         const prevCurrency =
           presets.value != null ? itemFilters.value.trade.currency : null;
 
-        presets.value = createPresets(item, {
-          league: leagues.selectedId.value!,
-          collapseListings: widget.value.collapseListings,
-          activateStockFilter: widget.value.activateStockFilter,
-          searchStatRange: widget.value.searchStatRange,
-          useEn:
-            (AppConfig().language === "cmn-Hant" &&
-              AppConfig().realm === "pc-ggg") ||
-            AppConfig().preferredTradeSite === "www",
-          currency:
-            prevItem &&
+        profile.value = "quick";
+        presets.value = makePresets(
+          item,
+          prevItem &&
             item.info.namespace === prevItem.info.namespace &&
             item.info.refName === prevItem.info.refName
-              ? prevCurrency
-              : widget.value.defaultCurrency,
-          listingType: widget.value.listingType,
-          defaultAllSelected: widget.value.defaultAllSelected,
-        });
+            ? prevCurrency
+            : widget.value.defaultCurrency,
+        );
 
         clearTimeout(searchTimer);
         if (
@@ -353,6 +412,10 @@ export default defineComponent({
       itemFilters,
       itemStats,
       doSearch,
+      profile,
+      broadRange,
+      setProfile,
+      handleNoResults,
       autoSearch,
       tradeAPI,
       tradeService,
