@@ -100,6 +100,8 @@ export type IpcEvent =
   | IpcItemText
   | IpcOcrText
   | IpcConfigChanged
+  | IpcApplySettings
+  | IpcSettingsSaved
   | IpcUserAction
   | IpcWriteToFile
   | IpcReparseLog
@@ -195,6 +197,14 @@ type IpcConfigChanged = Event<
     contents: string;
   }
 >;
+
+/** Changes made in the settings window, that is not a part of the overlay. */
+interface SettingsChanges {
+  base: string;
+  edited: string;
+}
+type IpcSettingsSaved = Event<"CLIENT->MAIN::apply-settings", SettingsChanges>;
+type IpcApplySettings = Event<"MAIN->CLIENT::apply-settings", SettingsChanges>;
 
 type IpcLogEntry = Event<
   "MAIN->CLIENT::log-entry",

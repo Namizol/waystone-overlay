@@ -34,9 +34,14 @@ export function updateConfig(updates: Config) {
   document.documentElement.style.fontSize = `${_config.value!.fontSize}px`;
 }
 
-export function saveConfig(opts?: { isTemporary: boolean }) {
+export function saveConfig(opts?: {
+  isTemporary?: boolean;
+  /** even while a window is open */
+  force?: boolean;
+}) {
   const rawConfig = toRaw(_config.value!);
   if (
+    !opts?.force &&
     rawConfig.widgets.some(
       (w) => w.wmZorder === "exclusive" && w.wmWants === "show",
     )

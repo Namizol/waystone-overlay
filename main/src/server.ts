@@ -1,6 +1,6 @@
 import { WebSocketServer, type WebSocket } from "ws";
 import { type AddressInfo } from "net";
-import { createServer } from "http";
+import { type IncomingMessage, createServer } from "http";
 import { EventEmitter } from "events";
 import * as fs from "fs";
 import * as path from "path";
@@ -46,6 +46,7 @@ if (!process.env.VITE_DEV_SERVER_URL) {
   });
 }
 
+const SETTINGS_URL = "/events/settings";
 const evBus = new EventEmitter();
 
 export function onEventAnyClient<Name extends IpcEvent["name"]>(
@@ -79,7 +80,7 @@ export const eventPipe = {
 };
 
 server.on("upgrade", (req, socket, head) => {
-  if (req.url !== "/events") {
+  if (req.url !== "/events" && req.url !== SETTINGS_URL) {
     return req.destroy();
   }
   websocketServer.handleUpgrade(req, socket, head, (ws) => {
@@ -93,8 +94,20 @@ export async function startServer(
 ): Promise<number> {
   const configStore = new ConfigStore(eventPipe);
 
-  websocketServer.on("connection", (socket) => {
-    lastActiveClient = socket;
+  evBus.on(
+    "CLIENT->MAIN::apply-settings",
+    (payload: IpcEventPayload<"CLIENT->MAIN::apply-settings">) => {
+      sendEventTo("last-active", {
+        name: "MAIN->CLIENT::apply-settings",
+        payload,
+      });
+    },
+  );
+
+  websocketServer.on("connection", (socket, req: IncomingMessage) => {
+    // it can't show price checks etc.
+    const isSettings = req.url === SETTINGS_URL;
+    if (!isSettings) lastActiveClient = socket;
     socket.on("message", (bytes) => {
       // eslint-disable-next-line @typescript-eslint/no-base-to-string
       const event = JSON.parse(bytes.toString("utf-8")) as IpcEvent;
@@ -110,10 +123,11 @@ export async function startServer(
         evBus.emit("CLIENT->MAIN::used-recently", { isOverlay: true });
       }
     });
-    sendEventTo("last-active", {
+    const history: IpcEvent = {
       name: "MAIN->CLIENT::log-entry",
       payload: { message: logger.history },
-    });
+    };
+    socket.send(JSON.stringify(history));
   });
 
   server.addListener("request", async (req, res) => {

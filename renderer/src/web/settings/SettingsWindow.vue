@@ -18,7 +18,7 @@
       </div>
     </div>
     <div
-      v-if="patrons.some((tier) => tier.length)"
+      v-if="!standalone && patrons.some((tier) => tier.length)"
       :class="[$style.patronsHorizontal, { invisible: podiumVisible }]"
       :onMouseenter="showPodium"
     >
@@ -33,12 +33,16 @@
       </div>
     </div>
     <div
-      :class="$style.window"
+      :class="[$style.window, { [$style.standalone]: standalone }]"
       data-overlay-area
       class="layout-column grow"
       :onMouseenter="hidePodium"
     >
-      <AppTitleBar @close="cancel" :title="t('settings.title')" />
+      <AppTitleBar
+        v-if="!standalone"
+        @close="cancel"
+        :title="t('settings.title')"
+      />
       <div class="flex min-h-0 grow">
         <div
           class="flex flex-col gap-1 bg-gray-900 pl-2 pt-2"
@@ -192,8 +196,17 @@ export default defineComponent({
       type: Object as PropType<Widget>,
       required: true,
     },
+    /** in its own window, not in the overlay */
+    standalone: {
+      type: Boolean,
+      default: false,
+    },
   },
-  setup(props) {
+  emits: {
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    save: (base: Config, edited: Config) => true,
+  },
+  setup(props, ctx) {
     const wm = inject<WidgetManager>("wm")!;
     const { t } = useI18n();
 
@@ -206,12 +219,14 @@ export default defineComponent({
     const podiumVisible = shallowRef(false);
     const patrons = shallowRef<Array<typeof APP_PATRONS>>([]);
 
+    let base: Config;
     const configClone = shallowRef<Config | null>(null);
     watch(
       () => props.config.wmWants,
       (wmWants) => {
         if (wmWants === "show") {
-          configClone.value = reactive(JSON.parse(JSON.stringify(AppConfig())));
+          base = JSON.parse(JSON.stringify(AppConfig()));
+          configClone.value = reactive(JSON.parse(JSON.stringify(base)));
           patrons.value = [1, 2, 3, 4, 5].map((i) =>
             shuffle(APP_PATRONS.filter((row) => row.style === i)),
           );
@@ -304,9 +319,13 @@ export default defineComponent({
     return {
       t,
       save() {
-        updateConfig(configClone.value!);
-        saveConfig();
-        pushHostConfig();
+        if (props.standalone) {
+          ctx.emit("save", base, configClone.value!);
+        } else {
+          updateConfig(configClone.value!);
+          saveConfig();
+          pushHostConfig();
+        }
 
         wm.hide(props.config.wmId);
       },
@@ -412,6 +431,13 @@ function flatJoin<T, J>(arr: T[][], joinEl: () => J) {
     animation-name: slideInDown;
     animation-duration: 1s;
   }
+}
+
+.standalone {
+  max-width: none;
+  max-height: none;
+  border-radius: 0;
+  animation: none !important;
 }
 
 .menu-item {

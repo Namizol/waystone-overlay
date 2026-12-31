@@ -70,7 +70,14 @@ import { useI18n } from "vue-i18n";
 import { Host } from "@/web/background/IPC";
 import { Widget, WidgetManager } from "./interfaces";
 import { registry } from "./widget-registry.js";
-import { AppConfig, saveConfig, pushHostConfig } from "@/web/Config";
+import {
+  AppConfig,
+  saveConfig,
+  pushHostConfig,
+  updateConfig,
+  type Config,
+} from "@/web/Config";
+import { applyChanges } from "@/web/settings/apply-changes";
 import { useInteractiveAreas } from "./interactive-areas";
 import { useKeyboardFocus } from "./keyboard-focus";
 import LoadingAnimation from "./LoadingAnimation.vue";
@@ -128,6 +135,13 @@ export default defineComponent({
       });
     });
 
+    Host.onEvent("MAIN->CLIENT::apply-settings", ({ base, edited }) => {
+      updateConfig(
+        applyChanges<Config>(JSON.parse(base), JSON.parse(edited), AppConfig()),
+      );
+      saveConfig({ force: true });
+      pushHostConfig();
+    });
     Host.onEvent("MAIN->CLIENT::config-changed", () => {
       const widget = topmostOrExclusiveWidget.value;
       if (widget.wmType === "settings") {

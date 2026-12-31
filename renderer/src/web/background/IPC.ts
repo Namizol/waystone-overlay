@@ -14,7 +14,7 @@ class HostTransport {
   version = shallowRef("0.0.00000");
   updateInfo = shallowRef<UpdateInfo>({ state: "initial" });
 
-  async init() {
+  async init(eventsUrl = "/events") {
     this.onEvent("MAIN->CLIENT::log-entry", (entry) => {
       this.logs.value += entry.message;
     });
@@ -22,7 +22,7 @@ class HostTransport {
       this.updateInfo.value = info;
     });
     await new Promise((resolve) => {
-      this.socket = new Sockette(`ws://${window.location.host}/events`, {
+      this.socket = new Sockette(`ws://${window.location.host}${eventsUrl}`, {
         onmessage: (e) => {
           this.selfDispatch(JSON.parse(e.data));
         },

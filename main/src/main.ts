@@ -6,6 +6,7 @@ import os from "node:os";
 import { startServer, eventPipe, server } from "./server";
 import { Logger } from "./RemoteLogger";
 import { GameWindow } from "./windowing/GameWindow";
+import { SettingsWindow } from "./windowing/SettingsWindow";
 import { OverlayWindow } from "./windowing/OverlayWindow";
 import { GameConfig } from "./host-files/GameConfig";
 import { Shortcuts } from "./shortcuts/Shortcuts";
@@ -28,6 +29,8 @@ if (process.platform !== "darwin") {
   app.disableHardwareAcceleration();
 }
 app.enableSandbox();
+// has to be referenced, otherwise the icon disappears
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 let tray: AppTray;
 
 (async () => {
@@ -66,7 +69,8 @@ let tray: AppTray;
   }
 
   app.on("ready", async () => {
-    tray = new AppTray(eventPipe);
+    const settingsWindow = new SettingsWindow();
+    tray = new AppTray(eventPipe, settingsWindow.open);
     const logger = new Logger(eventPipe);
     const gameConfig = new GameConfig(eventPipe, logger);
     const poeWindow = new GameWindow();
@@ -130,7 +134,6 @@ let tray: AppTray;
             gameLogWatcher.restart(cfg.clientLog ?? "", cfg.readClientLog);
             gameConfig.readConfig(cfg.gameConfig ?? "");
             appUpdater.checkAtStartup();
-            tray.overlayKey = cfg.overlayKey;
             fileWriter.restart(cfg.libraryAlpha, cfg.libraryOutputPath);
           },
         );
@@ -140,7 +143,7 @@ let tray: AppTray;
         // TODO: move up (currently crashes)
         logger.write(`info ${os.type()} ${os.release} / v${app.getVersion()}`);
         overlay.loadAppPage(port);
-        tray.serverPort = port;
+        settingsWindow.setPort(port);
       },
       // fixes(linux): window is black instead of transparent
       process.platform === "linux" ? 1000 : 0,

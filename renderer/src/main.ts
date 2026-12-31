@@ -1,14 +1,16 @@
 import { createApp, watch } from "vue";
 import App from "./web/App.vue";
+import SettingsApp from "./web/settings/SettingsApp.vue";
 import * as I18n from "./web/i18n";
 import * as Data from "./assets/data";
 import { initConfig, AppConfig } from "./web/Config";
 import { Host } from "./web/background/IPC";
 (async function () {
+  const isSettings = window.location.hash === "#settings";
   await initConfig();
   const i18nPlugin = await I18n.init(AppConfig().language);
   await Data.init(AppConfig().language);
-  await Host.init();
+  await Host.init(isSettings ? "/events/settings" : undefined);
 
   watch(
     () => AppConfig().language,
@@ -18,7 +20,7 @@ import { Host } from "./web/background/IPC";
     },
   );
 
-  const app = createApp(App);
+  const app = createApp(isSettings ? SettingsApp : App);
   app.use(i18nPlugin);
   app.mount("#app");
   if (import.meta.env.DEV) {
