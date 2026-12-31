@@ -33,6 +33,8 @@ export interface Anchor {
 export interface WidgetMenu extends Widget {
   anchor: Anchor;
   alwaysShow: boolean;
+  /** show only the button that opens the overlay */
+  collapsed?: boolean;
 }
 
 export interface PriceCheckWidget extends Widget {

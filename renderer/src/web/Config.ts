@@ -14,6 +14,7 @@ import {
 } from "./radial-menu/widget";
 import type { SessionTrackerWidget } from "./session-tracker/widget";
 import type { CheatSheetsWidget } from "./cheat-sheets/widget";
+import { BUILD_GUIDES_TARGET, type BuildGuidesWidget } from "./builds/widget";
 
 const _config = shallowRef<Config | null>(null);
 let _lastSavedConfig: Config | null = null;
@@ -103,6 +104,7 @@ const EXTENSION_WIDGETS = [
   "session-tracker",
   "cheat-sheets",
   "radial-menu",
+  "build-guides",
 ];
 
 export function addMissingWidgets(config: Config): Config {
@@ -165,6 +167,10 @@ export interface Config {
   overlayBackground: string;
   overlayBackgroundClose: boolean;
   hideOverlayOnBlur: boolean;
+  /** game keeps the keyboard while the overlay is open */
+  playWhileOpen: boolean;
+  /** menu is visible while the overlay is closed */
+  dockInGame: boolean;
   restoreClipboard: boolean;
   commands: Array<{
     text: string;
@@ -199,6 +205,8 @@ export const defaultConfig = (): Config => ({
   overlayBackgroundClose: true,
   overlayAlwaysClose: false,
   hideOverlayOnBlur: false,
+  playWhileOpen: true,
+  dockInGame: true,
   restoreClipboard: false,
   showAttachNotification: true,
   commands: [
@@ -766,6 +774,13 @@ function upgradeConfig(_config: Config): Config {
     config.configVersion = 39;
   }
 
+  if (config.configVersion < 40) {
+    config.playWhileOpen = true;
+    config.dockInGame = true;
+
+    config.configVersion = 40;
+  }
+
   /* eslint-enable */
 
   return config as unknown as Config;
@@ -880,6 +895,14 @@ function getConfigForHost(): HostConfig {
       },
     });
   }
+  const buildGuides = AppConfig<BuildGuidesWidget>("build-guides");
+  if (buildGuides?.toggleKey) {
+    actions.push({
+      shortcut: buildGuides.toggleKey,
+      keepModKeys: true,
+      action: { type: "trigger-event", target: BUILD_GUIDES_TARGET },
+    });
+  }
   const sessionTracker = AppConfig<SessionTrackerWidget>("session-tracker");
   if (sessionTracker?.toggleKey) {
     actions.push({
@@ -962,5 +985,6 @@ function getConfigForHost(): HostConfig {
     libraryOutputPath: library.libraryOutputPath,
     initialDelay: priceCheck.initialDelay,
     hideOverlayOnBlur: config.hideOverlayOnBlur,
+    playWhileOpen: config.playWhileOpen,
   };
 }

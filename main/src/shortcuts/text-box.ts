@@ -67,7 +67,7 @@ export function stashSearch(
   overlay: OverlayWindow,
 ) {
   clipboard.restoreShortly((clipboard) => {
-    overlay.assertGameActive();
+    overlay.prepareForTyping();
     clipboard.writeText(text);
     uIOhook.keyTap(Key.F, [Key.Ctrl]);
 

@@ -71,6 +71,8 @@ import { Host } from "@/web/background/IPC";
 import { Widget, WidgetManager } from "./interfaces";
 import { registry } from "./widget-registry.js";
 import { AppConfig, saveConfig, pushHostConfig } from "@/web/Config";
+import { useInteractiveAreas } from "./interactive-areas";
+import { useKeyboardFocus } from "./keyboard-focus";
 import LoadingAnimation from "./LoadingAnimation.vue";
 // ---
 import { usePoeninja } from "@/web/background/Prices";
@@ -92,6 +94,10 @@ export default defineComponent({
 
     const active = shallowRef(!Host.isElectron);
     const gameFocused = shallowRef(false);
+    // game keeps the keyboard while the overlay is open
+    const isPlaying = shallowRef(false);
+    // opened only for a price check, other windows should not appear
+    const isTransient = shallowRef(false);
     const hideUI = shallowRef(false);
     const showEditingNotification = shallowRef(false);
 
@@ -130,8 +136,19 @@ export default defineComponent({
     });
 
     Host.onEvent("MAIN->OVERLAY::focus-change", (state) => {
+      const wasActive = active.value;
       active.value = state.overlay;
       gameFocused.value = state.game;
+      isPlaying.value = state.playing;
+      isTransient.value = state.overlay && state.transient;
+
+      if (state.playing && wasActive && !state.overlay) {
+        // window has never been focused, so there will be no `blur`
+        nextTick(() => {
+          saveConfig();
+        });
+      }
+      nextTick(closeIfEmpty);
 
       if (active.value === false) {
         for (const w of widgets.value) {
@@ -144,6 +161,14 @@ export default defineComponent({
           if (w.wmFlags.includes("hide-on-focus")) {
             hide(w.wmId);
           }
+        }
+      }
+    });
+    Host.onEvent("MAIN->OVERLAY::hide-exclusive-widget", () => {
+      if (!isPlaying.value) return;
+      for (const w of widgets.value) {
+        if (w.wmFlags.includes("hide-on-blur")) {
+          hide(w.wmId);
         }
       }
     });
@@ -203,6 +228,46 @@ export default defineComponent({
       widgets.value.find((_) => _.wmId === wmId)!.wmWants = "hide";
     }
 
+    /** Opens the overlay too, when it's necessary. */
+    function openTool(wmId: WMID) {
+      if (isPlaying.value && (!active.value || isTransient.value)) {
+        // show only this one, not everything that was open the last time
+        for (const w of widgets.value) {
+          if (
+            w.wmId !== wmId &&
+            w.wmType !== "menu" &&
+            w.wmFlags.includes("invisible-on-blur")
+          ) {
+            hide(w.wmId);
+          }
+        }
+        active.value = true;
+        isTransient.value = false;
+      }
+      show(wmId);
+      Host.sendEvent({ name: "OVERLAY->MAIN::open", payload: undefined });
+    }
+
+    function closeWindow(wmId: WMID) {
+      hide(wmId);
+      if (!isPlaying.value) closeOverlay();
+    }
+
+    function closeOverlay() {
+      Host.sendEvent({
+        name: "OVERLAY->MAIN::focus-game",
+        payload: undefined,
+      });
+    }
+
+    function closeIfEmpty() {
+      if (!active.value || !isTransient.value) return;
+      const isEmpty = !widgets.value.some(
+        (w) => w.wmWants === "show" && isTransientWidget(w),
+      );
+      if (isEmpty) closeOverlay();
+    }
+
     function remove(wmId: WMID) {
       widgets.value = widgets.value.filter((_) => _.wmId !== wmId);
     }
@@ -245,15 +310,25 @@ export default defineComponent({
       });
     }
 
+    function isTransientWidget(w: Widget) {
+      return (
+        w.wmFlags.includes("hide-on-blur") || w.wmFlags.includes("has-browser")
+      );
+    }
+
+    function isShownNow(w: Widget) {
+      if (isPlaying.value && w.wmType === "menu") {
+        return AppConfig().dockInGame || (active.value && !isTransient.value);
+      }
+      if (!w.wmFlags.includes("invisible-on-blur")) return true;
+      return active.value && (!isTransient.value || isTransientWidget(w));
+    }
+
     const visibilityState = computed(() => {
       let showExclusive = AppConfig().widgets.find(
         (w) => w.wmZorder === "exclusive" && w.wmWants === "show",
       );
-      if (
-        !active.value &&
-        showExclusive &&
-        showExclusive.wmFlags.includes("invisible-on-blur")
-      ) {
+      if (showExclusive && !isShownNow(showExclusive)) {
         showExclusive = undefined;
       }
 
@@ -263,13 +338,28 @@ export default defineComponent({
           ? active.value &&
             w.wmWants === "show" &&
             w.wmFlags.includes("ignore-ui-visibility")
-          : !active.value && w.wmFlags.includes("invisible-on-blur")
+          : !isShownNow(w)
             ? false
             : showExclusive
-              ? w === showExclusive
+              ? w === showExclusive ||
+                // keep the dock, unless it's a large window
+                (isPlaying.value &&
+                  w.wmType === "menu" &&
+                  isTransientWidget(showExclusive))
               : w.wmWants === "show",
       }));
     });
+
+    watch(
+      () =>
+        widgets.value.some((w) => w.wmWants === "show" && isTransientWidget(w)),
+      () => {
+        nextTick(closeIfEmpty);
+      },
+    );
+
+    useInteractiveAreas(() => isPlaying.value && active.value);
+    useKeyboardFocus(() => isPlaying.value);
 
     const isOverlayVisible = computed(() => {
       if (!Host.isElectron) return true;
@@ -335,9 +425,13 @@ export default defineComponent({
       poePanelWidth,
       size,
       active,
+      isPlaying,
       widgets: computed(() => AppConfig().widgets),
       show,
       hide,
+      openTool,
+      closeWindow,
+      closeOverlay,
       remove,
       bringToTop,
       create,
@@ -364,7 +458,7 @@ export default defineComponent({
     }
 
     const overlayBackground = computed<string | undefined>(() => {
-      if (!active.value) return undefined;
+      if (!active.value || isPlaying.value) return undefined;
       return AppConfig().overlayBackground;
     });
 

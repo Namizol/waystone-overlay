@@ -102,7 +102,7 @@ watch(
 
 const controller = Host.onEvent("MAIN->CLIENT::widget-action", (e) => {
   if (e.target === "cheat-sheets" && Host.isElectron) {
-    wm.show(props.config.wmId);
+    wm.openTool(props.config.wmId);
   }
 });
 onUnmounted(() => {

@@ -1,6 +1,7 @@
 <template>
   <div
     :class="$style.wheel"
+    data-overlay-area
     :style="{
       left: `${center.x}px`,
       top: `${center.y}px`,
@@ -185,13 +186,12 @@ function select({ action }: RadialItem) {
     sendToChat(action.text, action.send);
   } else {
     const widget = wm.widgets.value.find((w) => w.wmType === action.wmType);
-    if (widget) wm.show(widget.wmId);
+    if (widget) wm.openTool(widget.wmId);
   }
 }
 
 function close() {
-  wm.hide(props.config.wmId);
-  Host.sendEvent({ name: "OVERLAY->MAIN::focus-game", payload: undefined });
+  wm.closeWindow(props.config.wmId);
 }
 </script>
 

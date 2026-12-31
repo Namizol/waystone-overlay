@@ -14,6 +14,7 @@
     ></div>
     <div
       id="price-window"
+      data-overlay-area
       class="layout-column pointer-events-auto shrink-0 text-gray-200"
       :class="{ 'self-start': !isBrowserShown }"
       :style="{
@@ -109,6 +110,7 @@
     <webview
       v-if="isBrowserShown"
       ref="iframeEl"
+      data-overlay-area
       class="pointer-events-auto flex-1"
       width="100%"
       height="100%"
@@ -124,10 +126,11 @@
         <related-items
           v-if="item?.isOk()"
           class="pointer-events-auto"
+          data-overlay-area
           :item="item.value"
           :click-position="clickPosition"
         />
-        <rate-limiter-state class="pointer-events-auto" />
+        <rate-limiter-state class="pointer-events-auto" data-overlay-area />
       </div>
     </div>
   </div>
@@ -408,17 +411,14 @@ export default defineComponent({
       } else if (isBrowserShown.value || !Host.isElectron) {
         wm.hide(props.config.wmId);
       } else {
-        Host.sendEvent({
-          name: "OVERLAY->MAIN::focus-game",
-          payload: undefined,
-        });
+        wm.closeWindow(props.config.wmId);
       }
     }
 
     function openLeagueSelection() {
       const settings = wm.widgets.value.find((w) => w.wmType === "settings")!;
       wm.setFlag(settings.wmId, `settings::widget=${props.config.wmId}`, true);
-      wm.show(settings.wmId);
+      wm.openTool(settings.wmId);
     }
 
     const iframeEl = shallowRef<HTMLIFrameElement | null>(null);

@@ -24,6 +24,7 @@ export const RADIAL_TOOLS: Record<string, { nameKey: string; icon: string }> = {
   "trade-helper": { nameKey: "trade_helper.name", icon: "fa-handshake" },
   "session-tracker": { nameKey: "session_tracker.name", icon: "fa-coins" },
   "cheat-sheets": { nameKey: "cheat_sheets.name", icon: "fa-book" },
+  "build-guides": { nameKey: "build_guides.name", icon: "fa-sitemap" },
   "item-search": { nameKey: "item_search.name", icon: "fa-search" },
   "settings": { nameKey: "radial_menu.settings", icon: "fa-cog" },
 };

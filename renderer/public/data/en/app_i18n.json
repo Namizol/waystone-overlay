@@ -286,7 +286,11 @@
     "add": "add widget…",
     "always_show": "Show button for active widgets",
     "price_check": "Paste item text here",
-    "price_check_key": "Price check in game: {0}"
+    "price_check_key": "Price check in game: {0}",
+    "open_overlay": "Show windows",
+    "close_overlay": "Hide windows",
+    "collapse": "Collapse",
+    "expand": "Expand"
   },
   "stopwatch": {
     "name": "Stopwatch",
@@ -417,7 +421,10 @@
     "client_log_explain": "Client.txt log file contains debugging info and chat logs. This is used to detect zone changes and player level ups.",
     "hide_overlay_on_blur": "Fully hide overlay when it loses focus instead of making it transparent.",
     "hide_overlay_on_blur_hint": "This may gain performance improvements on some systems, but may induce flickering.",
-    "alpha_beta_coe": "Use beta.craftofexile.com"
+    "alpha_beta_coe": "Use beta.craftofexile.com",
+    "play_while_open": "Keep playing while the overlay is open",
+    "play_while_open_hint": "The game keeps the keyboard, only windows of the overlay accept clicks. The keyboard is borrowed when you click on a text field, click on the game to return it.",
+    "dock_in_game": "Always show a small clickable bar in the game"
   },
   "price_check": {
     "profile_quick": "Quick price",
@@ -660,5 +667,18 @@
     "ref_dnd": "toggle Do Not Disturb",
     "ref_exit": "to character selection",
     "ref_channels": "Global, Party, Trade, Guild, Whisper"
+  },
+  "build_guides": {
+    "name": "Maxroll builds",
+    "toggle_key": "Open / close Maxroll builds",
+    "home": "Build guides",
+    "back": "Back",
+    "reload": "Reload",
+    "open_folder": "Open builds folder",
+    "saved": "Saved for the game: {0}",
+    "already-exists": "Already saved: {0}",
+    "not-a-build": "Not a PoE2 build file: {0}",
+    "failed": "Could not save: {0}",
+    "load_failed": "The page could not be loaded."
   }
 }

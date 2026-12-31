@@ -82,7 +82,7 @@ export class Shortcuts {
         ) {
           return;
         }
-        this.overlay.assertGameActive();
+        this.overlay.prepareForTyping();
         typeInChat(text, e.send, this.clipboard);
       }
     });
@@ -203,6 +203,7 @@ export class Shortcuts {
             this.areaTracker.removeListeners();
             this.overlay.toggleActiveState();
           } else if (entry.action.type === "paste-in-chat") {
+            this.overlay.prepareForTyping();
             typeInChat(entry.action.text, entry.action.send, this.clipboard);
           } else if (entry.action.type === "trigger-event") {
             this.server.sendEventTo("broadcast", {
@@ -214,7 +215,7 @@ export class Shortcuts {
             });
             if (entry.action.focusOverlay && this.overlay.wasUsedRecently) {
               this.areaTracker.removeListeners();
-              this.overlay.assertOverlayActive();
+              this.overlay.assertOverlayActive(true);
             }
           } else if (entry.action.type === "stash-search") {
             stashSearch(entry.action.text, this.clipboard, this.overlay);
@@ -237,7 +238,7 @@ export class Shortcuts {
                   },
                 });
                 if (action.focusOverlay && this.overlay.wasUsedRecently) {
-                  this.overlay.assertOverlayActive();
+                  this.overlay.assertOverlayActive(true);
                 }
               })
               .catch(() => {});

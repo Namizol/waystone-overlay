@@ -80,7 +80,7 @@ export class WidgetAreaTracker {
         this.removeListeners();
       }
     } else if (isPointInsideRect(e, this.area)) {
-      this.overlay.assertOverlayActive();
+      this.overlay.assertOverlayActive(true);
     } else if (this.overlay.isInteractable) {
       this.removeListeners();
       this.overlay.assertGameActive();
@@ -90,7 +90,7 @@ export class WidgetAreaTracker {
   private readonly handleMouseDown = (e: UiohookMouseEvent) => {
     if (isPointInsideRect(e, this.area)) {
       this.removeListeners();
-      this.overlay.assertOverlayActive();
+      this.overlay.assertOverlayActive(true);
     }
   };
 }

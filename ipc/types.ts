@@ -13,6 +13,7 @@ export interface HostConfig {
   libraryOutputPath: string | null;
   initialDelay: number;
   hideOverlayOnBlur: boolean;
+  playWhileOpen: boolean;
 }
 
 export interface ShortcutAction {
@@ -82,10 +83,12 @@ export type IpcEvent =
   | IpcFocusChange
   | IpcVisibility
   | IpcFocusGame
+  | IpcOpenOverlay
+  | IpcKeyboard
   | IpcOverlayRenderState
   | IpcHideExclusiveWidget
   | IpcTrackArea
-  | IpcInteractiveArea
+  | IpcInteractiveAreas
   // events used by any type of Client:
   | IpcSaveConfig
   | IpcUpdaterState
@@ -99,7 +102,8 @@ export type IpcEvent =
   | IpcConfigChanged
   | IpcUserAction
   | IpcWriteToFile
-  | IpcReparseLog;
+  | IpcReparseLog
+  | IpcBuildFile;
 
 export type IpcEventPayload<
   Name extends IpcEvent["name"],
@@ -114,6 +118,10 @@ type IpcFocusChange = Event<
     game: boolean;
     overlay: boolean;
     usingHotkey: boolean;
+    /** Game keeps the keyboard while the overlay is open */
+    playing: boolean;
+    /** Opened only to show a price check or a similar window */
+    transient: boolean;
   }
 >;
 
@@ -125,6 +133,16 @@ type IpcVisibility = Event<
 >;
 
 type IpcFocusGame = Event<"OVERLAY->MAIN::focus-game">;
+
+type IpcOpenOverlay = Event<"OVERLAY->MAIN::open">;
+
+/** User has clicked on a text field, or has left it. */
+type IpcKeyboard = Event<
+  "OVERLAY->MAIN::keyboard",
+  {
+    wanted: boolean;
+  }
+>;
 
 type IpcOverlayRenderState = Event<
   "OVERLAY->MAIN::render-state",
@@ -146,11 +164,11 @@ type IpcTrackArea = Event<
   }
 >;
 
-/** Area that stays clickable while the game is focused. */
-type IpcInteractiveArea = Event<
-  "OVERLAY->MAIN::interactive-area",
+/** Areas that are clickable while the game is focused. */
+type IpcInteractiveAreas = Event<
+  "OVERLAY->MAIN::interactive-areas",
   {
-    area: { x: number; y: number; width: number; height: number } | null;
+    areas: Array<{ x: number; y: number; width: number; height: number }>;
   }
 >;
 
@@ -233,6 +251,9 @@ type IpcUserAction = Event<
       action: "check-for-update" | "update-and-restart" | "quit";
     }
   | {
+      action: "open-builds-folder";
+    }
+  | {
       action: "stash-search";
       text: string;
     }
@@ -246,6 +267,15 @@ type IpcUserAction = Event<
       format: "csv" | "json";
       contents: string;
     }
+>;
+
+/** Result of a download in the window with build guides */
+type IpcBuildFile = Event<
+  "MAIN->CLIENT::build-file",
+  {
+    result: "saved" | "already-exists" | "not-a-build" | "failed";
+    fileName: string;
+  }
 >;
 
 type IpcWriteToFile = Event<

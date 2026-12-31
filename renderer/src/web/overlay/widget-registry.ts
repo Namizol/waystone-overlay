@@ -16,6 +16,7 @@ import WidgetCounter from "../counter/WidgetCounter.vue";
 import WidgetTradeHelper from "../trade-helper/WidgetTradeHelper.vue";
 import WidgetSessionTracker from "../session-tracker/WidgetSessionTracker.vue";
 import WidgetCheatSheets from "../cheat-sheets/WidgetCheatSheets.vue";
+import WidgetBuildGuides from "../builds/WidgetBuildGuides.vue";
 import WidgetRadialMenu from "../radial-menu/WidgetRadialMenu.vue";
 
 type WidgetComponent = Component & { widget: WidgetSpec };
@@ -46,4 +47,5 @@ registry.widgets.push(WidgetCounter as unknown as WidgetComponent);
 registry.widgets.push(WidgetTradeHelper as unknown as WidgetComponent);
 registry.widgets.push(WidgetSessionTracker as unknown as WidgetComponent);
 registry.widgets.push(WidgetCheatSheets as unknown as WidgetComponent);
+registry.widgets.push(WidgetBuildGuides as unknown as WidgetComponent);
 registry.widgets.push(WidgetRadialMenu as unknown as WidgetComponent);

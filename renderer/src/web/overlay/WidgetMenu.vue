@@ -4,9 +4,85 @@
     :hideable="false"
     :removable="false"
     move-handles="corners"
+    :always-clickable="isPlaying"
     v-slot="{ isEditing }"
   >
-    <div class="widget-default-style">
+    <div
+      v-if="isPlaying"
+      class="flex items-center gap-1 rounded border border-gray-700 bg-gray-900 p-1 text-base opacity-90 hover:opacity-100"
+    >
+      <button
+        class="w-8 rounded border py-1.5 text-center leading-none text-gray-100"
+        :class="
+          isOpen
+            ? 'border-gray-500 bg-gray-700'
+            : 'border-gray-800 bg-gray-800 hover:border-gray-600'
+        "
+        :title="t(isOpen ? ':close_overlay' : ':open_overlay')"
+        @click="toggleOverlay"
+      >
+        <i class="fas fa-gem" />
+      </button>
+      <template v-if="!config.collapsed">
+        <button
+          v-for="widget in widgets"
+          :key="widget.wmId"
+          class="w-8 whitespace-nowrap rounded border py-1.5 text-center leading-none text-gray-100"
+          :class="
+            isOpen && widget.wmWants === 'show'
+              ? 'border-gray-500 bg-gray-700'
+              : 'border-gray-800 bg-gray-800 hover:border-gray-600'
+          "
+          :title="widget.name"
+          @click="toggleTool(widget)"
+        >
+          <i v-if="widget.icon" class="fas" :class="widget.icon" />
+          <template v-else>{{ shortTitle(widget.title!) }}</template>
+        </button>
+        <ui-popover trigger="click">
+          <template #target>
+            <button class="rounded px-1.5 py-1 leading-none text-gray-600">
+              <i class="fas fa-ellipsis-h" />
+            </button>
+          </template>
+          <template #content>
+            <div class="flex flex-col justify-center text-base">
+              <textarea
+                class="mb-1 block resize-none rounded bg-gray-700 px-2 py-1.5 text-gray-100"
+                rows="1"
+                spellcheck="false"
+                :placeholder="t(':price_check')"
+                @input="handleItemPaste"
+              ></textarea>
+              <div
+                class="select-none whitespace-nowrap px-1 text-sm text-gray-600"
+              >
+                {{ t(":add") }}
+              </div>
+              <button
+                v-for="spec in instantiableWidgets"
+                :key="spec.type"
+                class="whitespace-nowrap rounded px-1 text-left hover:bg-gray-400"
+                @click="createOfType(spec.type)"
+              >
+                {{ t(spec.trNameKey ?? spec.type) }}
+              </button>
+            </div>
+          </template>
+        </ui-popover>
+      </template>
+      <button
+        class="rounded px-1 py-1 leading-none text-gray-600 hover:text-gray-100"
+        :title="t(config.collapsed ? ':expand' : ':collapse')"
+        @click="config.collapsed = !config.collapsed"
+      >
+        <i
+          class="fas"
+          :class="config.collapsed ? 'fa-angle-right' : 'fa-angle-left'"
+        />
+      </button>
+    </div>
+    <div v-else class="widget-default-style">
       <div class="flex items-center gap-1 p-1 text-base">
         <template v-for="widget in widgets" :key="widget.wmId">
           <button
@@ -87,6 +163,26 @@ import { Host } from "@/web/background/IPC";
 import Widget from "./Widget.vue";
 import { useI18nNs } from "@/web/i18n";
 
+const TOOL_NAMES: Record<string, string> = {
+  "settings": "radial_menu.settings",
+  "item-search": "item_search.name",
+  "trade-helper": "trade_helper.name",
+  "session-tracker": "session_tracker.name",
+  "cheat-sheets": "cheat_sheets.name",
+  "build-guides": "build_guides.name",
+};
+
+/** Small enough for the dock, full title is in the tooltip */
+function shortTitle(title: string) {
+  const words = title.split(/\s+/).filter(Boolean);
+  return words.length > 1
+    ? words
+        .slice(0, 2)
+        .map((word) => Array.from(word)[0].toUpperCase())
+        .join("")
+    : Array.from(title).slice(0, 2).join("");
+}
+
 export default defineComponent({
   widget: {
     type: "menu",
@@ -123,7 +219,9 @@ export default defineComponent({
         .filter(
           (widget) =>
             !widget.wmFlags.includes("menu::skip") &&
-            (props.config.alwaysShow || widget.wmWants === "hide"),
+            (wm.isPlaying.value ||
+              props.config.alwaysShow ||
+              widget.wmWants === "hide"),
         )
         .map((widget) => {
           const regexMatch = widget.wmTitle.match(
@@ -136,6 +234,9 @@ export default defineComponent({
               regexMatch?.groups!.title ||
               (!regexMatch?.groups!.icon ? `#${widget.wmId}` : undefined),
             icon: regexMatch?.groups!.icon,
+            name: TOOL_NAMES[widget.wmType]
+              ? t(TOOL_NAMES[widget.wmType])
+              : regexMatch?.groups!.title,
           };
         });
     });
@@ -157,8 +258,27 @@ export default defineComponent({
           .filter(({ widget }) => widget.instances === "multi")
           .map(({ widget }) => widget);
       }),
+      shortTitle,
+      isPlaying: wm.isPlaying,
+      isOpen: wm.active,
       createOfType(type: string) {
         wm.create(type);
+        // new widgets are not visible until then
+        Host.sendEvent({ name: "OVERLAY->MAIN::open", payload: undefined });
+      },
+      toggleOverlay() {
+        if (wm.active.value) {
+          wm.closeOverlay();
+        } else {
+          Host.sendEvent({ name: "OVERLAY->MAIN::open", payload: undefined });
+        }
+      },
+      toggleTool(widget: Pick<IWidget, "wmId" | "wmWants">) {
+        if (wm.active.value && widget.wmWants === "show") {
+          wm.hide(widget.wmId);
+        } else {
+          wm.openTool(widget.wmId);
+        }
       },
       toggle(widget: Pick<IWidget, "wmId" | "wmWants">) {
         if (widget.wmWants === "hide") {

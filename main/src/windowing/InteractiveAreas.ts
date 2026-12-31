@@ -1,4 +1,4 @@
-import { Rectangle, screen } from "electron";
+import { Point, Rectangle, screen } from "electron";
 import { uIOhook, UiohookMouseEvent } from "uiohook-napi";
 import type { OverlayWindow } from "./OverlayWindow";
 import type { GameWindow } from "./GameWindow";
@@ -10,30 +10,34 @@ import { isPointInsideRect, roundRect } from "./WidgetAreaTracker";
 const REFOCUS_GRACE_MS = 150;
 
 /**
- * Makes one area of the overlay clickable while the game is being played,
- * without pressing the overlay key first.
+ * Makes some areas of the overlay clickable while the game is being played.
  *
- * Hovering doesn't take the keyboard focus from the game, only a click does.
- * Focus is returned as soon as cursor leaves the area.
+ * Usually the game doesn't lose focus at all (see `playWhileOpen`). Otherwise,
+ * a click activates the overlay, and focus is returned as soon as cursor
+ * leaves the areas.
  */
-export class HoverAreaTracker {
-  private area: Rectangle | null = null;
+export class InteractiveAreas {
+  private areas: Rectangle[] = [];
+  private cursor: Point = { x: 0, y: 0 };
   private isHovering = false;
   private isActivatedByClick = false;
   private ignoreUntil = 0;
+  /** Buttons that are being held, and where they were pressed */
+  private pressed = new Set<unknown>();
 
   constructor(
     server: ServerEvents,
     private overlay: OverlayWindow,
     private poeWindow: GameWindow,
   ) {
-    server.onEventAnyClient("OVERLAY->MAIN::interactive-area", ({ area }) => {
-      this.area = area && toPhysicalRect(area);
-      if (!this.area) this.release();
+    server.onEventAnyClient("OVERLAY->MAIN::interactive-areas", (e) => {
+      this.areas = e.areas.map(toPhysicalRect);
+      this.update();
     });
 
     this.poeWindow.on("active-change", (isActive) => {
-      if (isActive) {
+      this.pressed.clear();
+      if (isActive && !this.overlay.isGameKeepingFocus) {
         this.isHovering = false;
         this.isActivatedByClick = false;
         this.ignoreUntil = Date.now() + REFOCUS_GRACE_MS;
@@ -42,22 +46,34 @@ export class HoverAreaTracker {
 
     uIOhook.on("mousemove", this.handleMouseMove);
     uIOhook.on("mousedown", this.handleMouseDown);
+    uIOhook.on("mouseup", this.handleMouseUp);
   }
 
   private readonly handleMouseMove = (e: UiohookMouseEvent) => {
-    if (!this.area && !this.isHovering) return;
+    this.cursor = { x: e.x, y: e.y };
+    if (!this.areas.length && !this.isHovering) return;
+    this.update();
+  };
+
+  private update() {
     if (Date.now() < this.ignoreUntil) return;
+    // don't interrupt attacks and movement in the game when cursor passes over
+    // our windows, nor dragging of our windows when it leaves them
+    if (this.pressed.size) return;
 
     // user has opened the overlay on their own
-    if (this.overlay.isInteractable && !this.isActivatedByClick) {
+    if (
+      !this.overlay.isGameKeepingFocus &&
+      this.overlay.isInteractable &&
+      !this.isActivatedByClick
+    ) {
       this.isHovering = false;
       return;
     }
 
     const isInside =
-      this.area != null &&
-      (this.poeWindow.isActive || this.isActivatedByClick) &&
-      isPointInsideRect(e, this.area);
+      (this.overlay.isUsable || this.isActivatedByClick) &&
+      this.areas.some((area) => isPointInsideRect(this.cursor, area));
 
     if (isInside && !this.isHovering) {
       this.isHovering = true;
@@ -65,17 +81,26 @@ export class HoverAreaTracker {
     } else if (!isInside && this.isHovering) {
       this.release();
     }
-  };
+  }
 
-  private readonly handleMouseDown = () => {
-    if (this.isHovering && !this.overlay.isInteractable) {
+  private readonly handleMouseDown = (e: UiohookMouseEvent) => {
+    if (this.overlay.isGameKeepingFocus) {
+      this.pressed.add(e.button);
+    } else if (this.isHovering && !this.overlay.isInteractable) {
       this.isActivatedByClick = true;
       this.overlay.assertOverlayActive();
     }
   };
 
+  private readonly handleMouseUp = (e: UiohookMouseEvent) => {
+    this.pressed.delete(e.button);
+    // let the window receive this event first
+    setTimeout(() => {
+      this.update();
+    }, 0);
+  };
+
   private release() {
-    if (!this.isHovering) return;
     this.isHovering = false;
 
     if (this.isActivatedByClick) {

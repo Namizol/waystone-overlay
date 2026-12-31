@@ -3,12 +3,14 @@
     <div
       :class="[$style.widget, { 'opacity-75': isMoving }]"
       :style="widgetPosition"
+      :data-overlay-area="alwaysClickable ? 'game' : ''"
     >
       <slot :isEditing="isEditing" :isMoving="isMoving" />
       <div
         class="absolute px-1"
         :style="actionsPosition"
         style="background: rgba(0, 0, 0, 0.01)"
+        :data-overlay-area="alwaysClickable ? 'game' : ''"
       >
         <div :class="$style.actionsPanel">
           <button v-if="hideable" @click="hide" :class="$style.action">
@@ -46,54 +48,63 @@
       <div v-if="isMoving">
         <div
           v-if="isHandleShown('tl')"
+          data-overlay-area="game"
           :class="$style.mover"
           @mousedown="startMove('tl', $event)"
           style="left: -0.5rem; top: -0.5rem"
         ></div>
         <div
           v-if="isHandleShown('tc')"
+          data-overlay-area="game"
           :class="$style.mover"
           @mousedown="startMove('tc', $event)"
           style="left: calc(50% - 0.5rem); top: -0.5rem"
         ></div>
         <div
           v-if="isHandleShown('tr')"
+          data-overlay-area="game"
           :class="$style.mover"
           @mousedown="startMove('tr', $event)"
           style="left: calc(100% - 0.5rem); top: -0.5rem"
         ></div>
         <div
           v-if="isHandleShown('cr')"
+          data-overlay-area="game"
           :class="$style.mover"
           @mousedown="startMove('cr', $event)"
           style="left: calc(100% - 0.5rem); top: calc(50% - 0.5rem)"
         ></div>
         <div
           v-if="isHandleShown('br')"
+          data-overlay-area="game"
           :class="$style.mover"
           @mousedown="startMove('br', $event)"
           style="left: calc(100% - 0.5rem); top: calc(100% - 0.5rem)"
         ></div>
         <div
           v-if="isHandleShown('bc')"
+          data-overlay-area="game"
           :class="$style.mover"
           @mousedown="startMove('bc', $event)"
           style="left: calc(50% - 0.5rem); top: calc(100% - 0.5rem)"
         ></div>
         <div
           v-if="isHandleShown('bl')"
+          data-overlay-area="game"
           :class="$style.mover"
           @mousedown="startMove('bl', $event)"
           style="left: -0.5rem; top: calc(100% - 0.5rem)"
         ></div>
         <div
           v-if="isHandleShown('cl')"
+          data-overlay-area="game"
           :class="$style.mover"
           @mousedown="startMove('cl', $event)"
           style="left: -0.5rem; top: calc(50% - 0.5rem)"
         ></div>
         <div
           v-if="isHandleShown('cc')"
+          data-overlay-area="game"
           :class="$style.mover"
           @mousedown="startMove('cc', $event)"
           style="left: calc(50% - 0.5rem); top: calc(50% - 0.5rem)"
@@ -102,6 +113,7 @@
     </div>
     <div
       v-if="isMoving"
+      data-overlay-area="game"
       :class="[$style.mover, $style.active]"
       :style="moverPosition"
       @mousedown="startMove(config.anchor.pos, $event)"
@@ -154,6 +166,11 @@ export default defineComponent({
     hideable: {
       type: Boolean,
       default: true,
+    },
+    /** even when the overlay is closed */
+    alwaysClickable: {
+      type: Boolean,
+      default: false,
     },
     inlineEdit: {
       type: Boolean,
@@ -327,7 +344,7 @@ export default defineComponent({
             `settings::widget=${props.config.wmId}`,
             true,
           );
-          wm.show(settings.wmId);
+          wm.openTool(settings.wmId);
         }
       },
       toggleMove() {

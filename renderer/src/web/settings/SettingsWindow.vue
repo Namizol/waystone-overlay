@@ -34,6 +34,7 @@
     </div>
     <div
       :class="$style.window"
+      data-overlay-area
       class="layout-column grow"
       :onMouseenter="hidePodium"
     >
@@ -146,6 +147,7 @@ import SettingsCounter from "../counter/settings-counter.vue";
 import SettingsTradeHelper from "../trade-helper/settings-trade-helper.vue";
 import SettingsRadialMenu from "../radial-menu/settings-radial-menu.vue";
 import SettingsSessionTracker from "../session-tracker/settings-session-tracker.vue";
+import SettingsBuildGuides from "../builds/settings-build-guides.vue";
 import SettingsCheatSheets from "../cheat-sheets/settings-cheat-sheets.vue";
 import { disableWidget, enableWidget, findWidget } from "./utils";
 
@@ -362,6 +364,8 @@ function menuByType(type?: string) {
       return [[SettingsSessionTracker]];
     case "cheat-sheets":
       return [[SettingsCheatSheets]];
+    case "build-guides":
+      return [[SettingsBuildGuides]];
     default:
       return [
         [SettingsHotkeys, SettingsChat],
@@ -372,6 +376,7 @@ function menuByType(type?: string) {
           SettingsRadialMenu,
           SettingsSessionTracker,
           SettingsCheatSheets,
+          SettingsBuildGuides,
         ],
         [SettingsLeveling],
         [SettingsHelp, SettingsDebug, SettingsAbout],

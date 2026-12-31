@@ -279,7 +279,11 @@
     "add": "Widget hinzufügen…",
     "always_show": "Schaltfläche für aktive Widgets anzeigen",
     "price_check": "Item-Text hier einfügen",
-    "price_check_key": "Preisprüfung im Spiel: {0}"
+    "price_check_key": "Preisprüfung im Spiel: {0}",
+    "open_overlay": "Fenster anzeigen",
+    "close_overlay": "Fenster ausblenden",
+    "collapse": "Einklappen",
+    "expand": "Ausklappen"
   },
   "stopwatch": {
     "name": "Stoppuhr",
@@ -399,7 +403,10 @@
     "overlay_bg_none": "Transparent",
     "enable_alphas": "Experimentelle Funktionen aktivieren",
     "alpha_library": "Gegenstandsdatenerfassung",
-    "read_client_log": "Lesen der Client.txt-Datei erlauben"
+    "read_client_log": "Lesen der Client.txt-Datei erlauben",
+    "play_while_open": "Bei offenem Overlay weiterspielen",
+    "play_while_open_hint": "Das Spiel behält die Tastatur, nur die Fenster des Overlays nehmen Klicks an. Klickst du in ein Textfeld, bekommt das Overlay die Tastatur; ein Klick ins Spiel gibt sie zurück.",
+    "dock_in_game": "Im Spiel immer eine kleine anklickbare Leiste anzeigen"
   },
   "Search": "Preise suchen",
   "Save": "Speichern",
@@ -609,5 +616,18 @@
     "ref_dnd": "Nicht-Stören-Modus umschalten",
     "ref_exit": "zur Charakterauswahl",
     "ref_channels": "Global, Gruppe, Handel, Gilde, Flüstern"
+  },
+  "build_guides": {
+    "name": "Maxroll-Builds",
+    "toggle_key": "Maxroll-Builds öffnen / schließen",
+    "home": "Build-Guides",
+    "back": "Zurück",
+    "reload": "Neu laden",
+    "open_folder": "Build-Ordner öffnen",
+    "saved": "Für das Spiel gespeichert: {0}",
+    "already-exists": "Schon gespeichert: {0}",
+    "not-a-build": "Keine PoE2-Build-Datei: {0}",
+    "failed": "Konnte nicht gespeichert werden: {0}",
+    "load_failed": "Die Seite konnte nicht geladen werden."
   }
 }

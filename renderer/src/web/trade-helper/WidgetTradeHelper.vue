@@ -6,7 +6,9 @@
     :inline-edit="false"
   >
     <div
-      ref="panel"
+      :data-overlay-area="
+        config.clickableInGame && trades.length ? 'game' : undefined
+      "
       class="widget-default-style flex min-h-0 flex-col gap-1 overflow-y-auto p-1 text-gray-400"
       style="width: 19rem"
     >
@@ -77,7 +79,7 @@ export default {
 </script>
 
 <script setup lang="ts">
-import { computed, inject, onUnmounted, ref, shallowRef, watch } from "vue";
+import { computed, inject, onUnmounted, shallowRef, watch } from "vue";
 import { Host } from "@/web/background/IPC";
 import { AppConfig, pushHostConfig, saveConfig } from "@/web/Config";
 import { sendToChat } from "@/web/chat";
@@ -86,7 +88,6 @@ import type { WidgetManager } from "../overlay/interfaces";
 import { useTrades, type ActiveTrade } from "./trades";
 import { DEFAULT_MESSAGES } from "./widget";
 import { playNotificationSound } from "./notification-sound";
-import { useInteractiveArea } from "./use-interactive-area";
 
 import Widget from "../overlay/Widget.vue";
 import TradeCard, { type TradeAction } from "./TradeCard.vue";
@@ -146,12 +147,6 @@ watch(
     wm.setFlag(props.config.wmId, "invisible-on-blur", !hasTrades);
   },
   { immediate: true },
-);
-
-const panel = ref<HTMLElement | null>(null);
-useInteractiveArea(
-  panel,
-  () => props.config.clickableInGame && trades.value.length > 0,
 );
 
 function enableLog() {

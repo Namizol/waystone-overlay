@@ -84,6 +84,15 @@
     <ui-checkbox class="mb-4" v-model="showAttachNotification">{{
       t(":show_overlay_ready")
     }}</ui-checkbox>
+    <ui-checkbox class="mb-1" v-model="playWhileOpen">{{
+      t(":play_while_open")
+    }}</ui-checkbox>
+    <div class="mb-2 italic text-gray-500">
+      {{ t(":play_while_open_hint") }}
+    </div>
+    <ui-checkbox v-if="playWhileOpen" class="mb-4" v-model="dockInGame">{{
+      t(":dock_in_game")
+    }}</ui-checkbox>
     <ui-checkbox class="mb-4" v-model="overlayAlwaysClose">{{
       t(":overlay_always_close")
     }}</ui-checkbox>
@@ -247,6 +256,8 @@ export default defineComponent({
         () => props.config,
         "overlayAlwaysClose",
       ),
+      playWhileOpen: configModelValue(() => props.config, "playWhileOpen"),
+      dockInGame: configModelValue(() => props.config, "dockInGame"),
       hideOverlayOnBlur: configModelValue(
         () => props.config,
         "hideOverlayOnBlur",

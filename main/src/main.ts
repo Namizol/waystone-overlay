@@ -16,8 +16,9 @@ import { GameLogWatcher } from "./host-files/GameLogWatcher";
 import { HttpProxy } from "./proxy";
 import { installExtension, VUEJS_DEVTOOLS } from "electron-devtools-installer";
 import { FileWriter } from "./host-files/FileWriter";
+import { BuildFiles } from "./host-files/BuildFiles";
 import { FileExporter } from "./host-files/FileExporter";
-import { HoverAreaTracker } from "./windowing/HoverAreaTracker";
+import { InteractiveAreas } from "./windowing/InteractiveAreas";
 
 if (!app.requestSingleInstanceLock()) {
   app.exit();
@@ -75,6 +76,8 @@ let tray: AppTray;
     const fileWriter = new FileWriter(eventPipe, logger);
     // eslint-disable-next-line no-new
     new FileExporter(eventPipe, logger);
+    // eslint-disable-next-line no-new
+    new BuildFiles(eventPipe, logger);
     const gameLogWatcher = new GameLogWatcher(eventPipe, logger, fileWriter);
 
     if (process.env.VITE_DEV_SERVER_URL) {
@@ -99,7 +102,7 @@ let tray: AppTray;
         // eslint-disable-next-line no-new
         new OverlayVisibility(eventPipe, overlay, gameConfig);
         // eslint-disable-next-line no-new
-        new HoverAreaTracker(eventPipe, overlay, poeWindow);
+        new InteractiveAreas(eventPipe, overlay, poeWindow);
         const shortcuts = await Shortcuts.create(
           logger,
           overlay,
@@ -114,6 +117,7 @@ let tray: AppTray;
               cfg.overlayKey,
               cfg.windowTitle,
               cfg.hideOverlayOnBlur,
+              cfg.playWhileOpen,
             );
             shortcuts.updateActions(
               cfg.shortcuts,
