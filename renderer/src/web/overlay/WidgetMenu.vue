@@ -5,6 +5,7 @@
     :removable="false"
     move-handles="corners"
     :always-clickable="isPlaying"
+    :has-actions="!isPlaying"
     v-slot="{ isEditing }"
   >
     <div
@@ -74,7 +75,7 @@
       <button
         class="rounded px-1 py-1 leading-none text-gray-600 hover:text-gray-100"
         :title="t(config.collapsed ? ':expand' : ':collapse')"
-        @click="config.collapsed = !config.collapsed"
+        @click="toggleCollapsed"
       >
         <i
           class="fas"
@@ -158,7 +159,7 @@ import {
 } from "./interfaces";
 import { registry } from "./widget-registry";
 import type { PriceCheckWidget } from "./widgets";
-import { AppConfig } from "@/web/Config";
+import { AppConfig, saveConfig } from "@/web/Config";
 import { Host } from "@/web/background/IPC";
 import Widget from "./Widget.vue";
 import { useI18nNs } from "@/web/i18n";
@@ -265,6 +266,10 @@ export default defineComponent({
         wm.create(type);
         // new widgets are not visible until then
         Host.sendEvent({ name: "OVERLAY->MAIN::open", payload: undefined });
+      },
+      toggleCollapsed() {
+        props.config.collapsed = !props.config.collapsed;
+        saveConfig();
       },
       toggleOverlay() {
         if (wm.active.value) {

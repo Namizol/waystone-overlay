@@ -1,12 +1,15 @@
 <template>
   <div @mousedown="handleMouseDown">
     <div
-      :class="[$style.widget, { 'opacity-75': isMoving }]"
+      ref="box"
+      :class="[$style.widget, { 'opacity-75': isMoving || isDragging }]"
       :style="widgetPosition"
       :data-overlay-area="alwaysClickable ? 'game' : ''"
     >
-      <slot :isEditing="isEditing" :isMoving="isMoving" />
+      <slot :isEditing="isEditing" :isMoving="isMoving || isDragging" />
       <div
+        v-if="hasActions"
+        data-no-drag
         class="absolute px-1"
         :style="actionsPosition"
         style="background: rgba(0, 0, 0, 0.01)"
@@ -45,7 +48,7 @@
           </button>
         </div>
       </div>
-      <div v-if="isMoving">
+      <div v-if="isMoving" data-no-drag>
         <div
           v-if="isHandleShown('tl')"
           data-overlay-area="game"
@@ -124,6 +127,8 @@
 <script lang="ts">
 import { defineComponent, PropType, computed, inject, ref } from "vue";
 import { Widget, Anchor, WidgetManager } from "./interfaces";
+import { startDrag } from "./drag-window";
+import { saveConfig } from "@/web/Config";
 import { useI18n } from "vue-i18n";
 
 function useRemovable(remove: () => void) {
@@ -164,6 +169,10 @@ export default defineComponent({
       default: true,
     },
     hideable: {
+      type: Boolean,
+      default: true,
+    },
+    hasActions: {
       type: Boolean,
       default: true,
     },
@@ -306,6 +315,8 @@ export default defineComponent({
 
     const isEditing = ref(false);
     const isMoving = ref(false);
+    const isDragging = ref(false);
+    const box = ref<HTMLElement | null>(null);
 
     const { t } = useI18n();
 
@@ -314,10 +325,28 @@ export default defineComponent({
       moverPosition,
       widgetPosition,
       actionsPosition,
-      handleMouseDown() {
+      box,
+      isDragging,
+      handleMouseDown(e: MouseEvent) {
         // @TODO: why null check?
         if (props.config.wmId != null) {
           wm.bringToTop(props.config.wmId);
+        }
+        if (
+          props.moveHandles !== "none" &&
+          box.value?.contains(e.target as Node)
+        ) {
+          startDrag(box.value, e, {
+            anchor: props.config.anchor,
+            byButtons: props.alwaysClickable,
+            onStart: () => {
+              isDragging.value = true;
+            },
+            onEnd: () => {
+              isDragging.value = false;
+              saveConfig();
+            },
+          });
         }
       },
       startMove,

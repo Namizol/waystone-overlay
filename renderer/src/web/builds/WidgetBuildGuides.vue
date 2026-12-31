@@ -55,6 +55,7 @@
       />
       <div
         :class="$style.resizer"
+        data-no-drag
         :style="{
           [config.anchor.pos.endsWith('r') ? 'left' : 'right']: 0,
           [config.anchor.pos.startsWith('b') ? 'top' : 'bottom']: 0,
