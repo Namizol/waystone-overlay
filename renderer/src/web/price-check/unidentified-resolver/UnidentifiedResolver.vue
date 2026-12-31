@@ -1,13 +1,17 @@
 <template>
   <div v-if="show" class="layout-column">
-    <div class="m-4 rounded bg-gray-900 px-2 py-1">
+    <div class="evaluate-panel m-2 px-2 py-1 text-center text-gray-400">
       {{ t("item.identification", [baseType]) }}
     </div>
-    <div class="grid grid-cols-2 gap-2 overflow-auto px-4 pb-4">
-      <div v-for="item in identifiedVariants" :key="item.name" class="flex">
+    <div class="flex flex-col gap-1 overflow-auto px-2 pb-2">
+      <div
+        v-for="{ item, price, isLoading } in pricedVariants"
+        :key="item.refName"
+        class="flex"
+      >
         <button
           @click="select(item)"
-          class="flex w-full items-center gap-x-3 rounded bg-gray-700 p-2"
+          class="flex w-full items-center gap-x-3 rounded bg-gray-800 px-2 py-1 hover:bg-gray-700"
         >
           <img
             :src="
@@ -15,9 +19,18 @@
                 ? '/images/404.png'
                 : item.icon
             "
-            class="w-12"
+            class="h-10 w-10 object-contain"
           />
-          <div class="text-left leading-tight">{{ item.name }}</div>
+          <div class="flex-1 text-left leading-tight text-[#d08144]">
+            {{ item.name }}
+          </div>
+          <div v-if="isLoading" class="px-1 text-gray-600">…</div>
+          <item-quick-price
+            v-else
+            :price="price"
+            :show-img="false"
+            :show-arrow="false"
+          />
         </button>
       </div>
     </div>
@@ -25,12 +38,25 @@
 </template>
 
 <script lang="ts">
-import { defineComponent, PropType, computed } from "vue";
+import {
+  defineComponent,
+  PropType,
+  computed,
+  onUnmounted,
+  shallowRef,
+  watch,
+} from "vue";
 import { useI18n } from "vue-i18n";
 import { BaseType, ITEMS_ITERATOR } from "@/assets/data";
 import { ItemRarity, ParsedItem } from "@/parser";
+import ItemQuickPrice from "@/web/ui/ItemQuickPrice.vue";
+import { usePoeninja } from "@/web/background/Prices";
+import { useLeagues } from "@/web/background/Leagues";
+import { fetchUniquePrice } from "../trade/live-price";
+import { getDetailsId } from "../trends/getDetailsId";
 
 export default defineComponent({
+  components: { ItemQuickPrice },
   emits: ["identify"],
   props: {
     item: {
@@ -43,6 +69,7 @@ export default defineComponent({
       const baseType = props.item!.info.refName;
       const possible: BaseType[] = [];
       for (const match of ITEMS_ITERATOR(JSON.stringify(baseType))) {
+        if (match.refName === "INCOMPLETE") continue;
         if (match.namespace === "UNIQUE" && match.unique!.base === baseType) {
           // TODO currently ignoring variants
           if (!possible.some((unique) => unique.refName === match.refName)) {
@@ -57,6 +84,32 @@ export default defineComponent({
       return possible;
     });
 
+    const { xchgRate, findPriceByQuery, autoCurrency } = usePoeninja();
+
+    const leagues = useLeagues();
+    /** in divines, null if there are no listings */
+    const livePrices = shallowRef(new Map<string, number | null>());
+
+    /** The most valuable first, that's what makes the item worth keeping */
+    const pricedVariants = computed(() => {
+      // prices are loaded together with the rate
+      const isLoaded = xchgRate.value != null;
+      return identifiedVariants.value
+        .map((info) => {
+          const query = getDetailsId({ ...props.item!, info });
+          const found = isLoaded && query ? findPriceByQuery(query) : null;
+          const live = livePrices.value.get(info.refName);
+          const value = found?.primaryValue ?? live;
+          return {
+            item: info,
+            value: value ?? -1,
+            price: value ? autoCurrency(value) : undefined,
+            isLoading: value === undefined,
+          };
+        })
+        .sort((a, b) => b.value - a.value);
+    });
+
     const show = computed(() => {
       if (!props.item) return false;
 
@@ -65,6 +118,38 @@ export default defineComponent({
         props.item.isUnidentified &&
         !props.item.info.unique
       );
+    });
+
+    // Overview has no Uniques for permanent leagues, so ask the trade site
+    let lastLookup = 0;
+    watch(
+      [() => props.item, () => xchgRate.value],
+      async ([item, rate], [prevItem]) => {
+        const id = ++lastLookup;
+        if (item !== prevItem) livePrices.value = new Map();
+        if (!show.value || !rate) return;
+
+        const league = leagues.selectedId.value;
+        const missing = pricedVariants.value.filter((v) => v.isLoading);
+        for (const { item: info } of missing) {
+          const price = league
+            ? await fetchUniquePrice(
+                { ...item!, info },
+                league,
+                () => id !== lastLookup,
+              )
+            : null;
+          if (id !== lastLookup) return;
+          livePrices.value = new Map(livePrices.value).set(
+            info.refName,
+            price && price / rate,
+          );
+        }
+      },
+      { immediate: true },
+    );
+    onUnmounted(() => {
+      lastLookup = -1;
     });
 
     function select(info: BaseType) {
@@ -79,7 +164,7 @@ export default defineComponent({
 
     return {
       t,
-      identifiedVariants,
+      pricedVariants,
       show,
       baseType: computed(() => props.item!.info.name),
       select,

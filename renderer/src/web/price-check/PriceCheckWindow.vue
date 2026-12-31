@@ -202,6 +202,7 @@ export default defineComponent({
         hotkey: "D",
         hotkeyHold: "Ctrl",
         hotkeyLocked: "Ctrl + Alt + D",
+        keepOpen: true,
         showSeller: false,
         searchStatRange: 10,
         showCursor: true,

@@ -3,7 +3,12 @@ import {
   FilterTag,
   type StatFilter,
 } from "@/web/price-check/filters/interfaces";
-import { widenProperty } from "@/web/price-check/filters/broad-range";
+import {
+  setUnidentifiedRange,
+  widenProperty,
+} from "@/web/price-check/filters/broad-range";
+import { ItemRarity, type ParsedItem } from "@/parser";
+import type { ItemFilters } from "@/web/price-check/filters/interfaces";
 
 function widen(tag: FilterTag, value: number, min: number | "", dp = false) {
   const stat = { tag, roll: { value, min, dp } } as StatFilter;
@@ -22,5 +27,26 @@ describe("widenProperty", () => {
   it("keeps mods and empty limits", () => {
     expect(widen(FilterTag.Explicit, 133, 131)).toBe(131);
     expect(widen(FilterTag.Property, 133, "")).toBe("");
+  });
+});
+
+describe("setUnidentifiedRange", () => {
+  const create = () =>
+    ({
+      unidentified: { value: true, disabled: false },
+      itemLevel: { value: 80, disabled: false },
+    }) as ItemFilters;
+
+  it.each([
+    [ItemRarity.Unique, true, false],
+    [ItemRarity.Rare, false, true],
+  ])("%s", (rarity, unidentified, itemLevel) => {
+    const filters = create();
+    const item = { rarity } as ParsedItem;
+    setUnidentifiedRange(filters, create(), item, true);
+    expect(filters.unidentified!.disabled).toBe(unidentified);
+    expect(filters.itemLevel!.disabled).toBe(itemLevel);
+    setUnidentifiedRange(filters, create(), item, false);
+    expect(filters).toEqual(create());
   });
 });

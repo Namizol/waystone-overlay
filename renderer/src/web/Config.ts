@@ -159,6 +159,8 @@ export enum TipsFrequency {
 export interface Config {
   configVersion: number;
   leagueId?: string;
+  /** follow the league that is being played */
+  leagueAuto: boolean;
   overlayKey: string;
   overlayBackground: string;
   overlayBackgroundClose: boolean;
@@ -191,6 +193,7 @@ export interface Config {
 
 export const defaultConfig = (): Config => ({
   configVersion: 37,
+  leagueAuto: true,
   overlayKey: "Shift + Space",
   overlayBackground: "rgba(129, 139, 149, 0.15)",
   overlayBackgroundClose: true,
@@ -753,6 +756,16 @@ function upgradeConfig(_config: Config): Config {
     config.configVersion = 38;
   }
 
+  if (config.configVersion < 39) {
+    const priceCheck = config.widgets.find(
+      (w) => w.wmType === "price-check",
+    ) as widget.PriceCheckWidget;
+    priceCheck.keepOpen = true;
+    config.leagueAuto = true;
+
+    config.configVersion = 39;
+  }
+
   /* eslint-enable */
 
   return config as unknown as Config;
@@ -766,8 +779,13 @@ function getConfigForHost(): HostConfig {
   if (priceCheck.hotkey) {
     actions.push({
       shortcut: `${priceCheck.hotkeyHold} + ${priceCheck.hotkey}`,
-      action: { type: "copy-item", target: "price-check", focusOverlay: false },
-      keepModKeys: true,
+      action: {
+        type: "copy-item",
+        target: "price-check",
+        focusOverlay: priceCheck.keepOpen,
+      },
+      // game will not see that they are released when overlay has focus
+      keepModKeys: priceCheck.keepOpen ? undefined : true,
     });
   }
   if (priceCheck.hotkeyLocked) {

@@ -34,6 +34,7 @@ import { computed } from "vue";
 import { useI18nNs } from "@/web/i18n";
 import { displayRounding, usePoeninja } from "@/web/background/Prices";
 import type { PricingResult } from "./pathofexile-trade";
+import { priceInCore } from "./live-price";
 import { estimatePrice, type Reliability } from "./estimate";
 
 const props = defineProps<{
@@ -50,17 +51,7 @@ const RELIABILITY_COLOR: Record<Reliability, string> = {
   low: "text-red-500",
 };
 
-function toCore(result: PricingResult): number {
-  const { priceAmount, priceCurrency, normalizedValue } = result;
-  if (priceCurrency === xchgRateCurrency.value?.id) return priceAmount;
-  if (priceCurrency === "divine") return priceAmount * (xchgRate.value ?? 0);
-  if (!normalizedValue) return 0;
-  return normalizedValue.currency === "div"
-    ? normalizedValue.min * (xchgRate.value ?? 0)
-    : normalizedValue.min;
-}
-
-const estimate = computed(() => estimatePrice(props.results.map(toCore)));
+const estimate = computed(() => estimatePrice(props.results.map(priceInCore)));
 
 const unit = computed(() => {
   const rate = xchgRate.value;

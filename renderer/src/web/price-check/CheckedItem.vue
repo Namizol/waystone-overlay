@@ -16,7 +16,7 @@
         @submit="doSearch = true"
       />
       <div
-        v-if="itemStats.length && tradeAPI === 'trade'"
+        v-if="(itemStats.length || item.isUnidentified) && tradeAPI === 'trade'"
         class="flex justify-center gap-x-4"
       >
         <ui-radio
@@ -103,7 +103,7 @@ import TradeLinks from "./trade/TradeLinks.vue";
 import { apiToSatisfySearch, getTradeEndpoint } from "./trade/common";
 import PriceTrend from "./trends/PriceTrend.vue";
 import FiltersBlock from "./filters/FiltersBlock.vue";
-import { widenProperty } from "./filters/broad-range";
+import { setUnidentifiedRange, widenProperty } from "./filters/broad-range";
 import { selectKeyStats } from "./filters/select-key-stats";
 import { createPresets } from "./filters/create-presets";
 import PricePrediction from "./price-prediction/PricePrediction.vue";
@@ -196,6 +196,14 @@ export default defineComponent({
       const fresh = makePresets(props.item, itemFilters.value.trade.currency);
       for (const preset of presets.value.presets) {
         const source = fresh.presets.find((_) => _.id === preset.id);
+        if (source && props.item.isUnidentified) {
+          setUnidentifiedRange(
+            preset.filters,
+            source.filters,
+            props.item,
+            id === "broad",
+          );
+        }
         for (const stat of preset.stats) {
           const roll = source?.stats.find(
             (_) => _.tag === stat.tag && _.statRef === stat.statRef,
@@ -216,11 +224,13 @@ export default defineComponent({
       if (autoSearch.value && profile.value === "quick") setProfile("broad");
     }
 
-    const autoSearch = computed(() =>
-      props.advancedCheck
-        ? widget.value.lockedInitialSearch
-        : widget.value.smartInitialSearch,
-    );
+    const autoSearch = computed(() => {
+      const { keepOpen, lockedInitialSearch, smartInitialSearch } =
+        widget.value;
+      // both hotkeys do the same in this mode
+      if (keepOpen) return lockedInitialSearch || smartInitialSearch;
+      return props.advancedCheck ? lockedInitialSearch : smartInitialSearch;
+    });
     let searchTimer: ReturnType<typeof setTimeout> | undefined;
     function searchAfterChange() {
       clearTimeout(searchTimer);
@@ -259,6 +269,7 @@ export default defineComponent({
         clearTimeout(searchTimer);
         if (
           autoSearch.value &&
+          !item.isUnidentified &&
           (item.rarity === ItemRarity.Magic || item.rarity === ItemRarity.Rare)
         ) {
           selectKeyStats(itemStats.value);

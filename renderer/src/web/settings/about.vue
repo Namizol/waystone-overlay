@@ -118,8 +118,8 @@ export default defineComponent({
           return {
             str1: t("updates.maybe_outdated"),
             str2: t("updates.error"),
-            action: openDownloadPage,
-            actionText: t("updates.downloads_page"),
+            action: checkForUpdates,
+            actionText: t("updates.check_now"),
           };
         case "update-downloaded":
           return {

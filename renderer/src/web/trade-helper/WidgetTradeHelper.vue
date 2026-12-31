@@ -43,6 +43,7 @@
 </template>
 
 <script lang="ts">
+import { useLeagues } from "@/web/background/Leagues";
 import type { WidgetSpec } from "../overlay/interfaces";
 import type { TradeHelperWidget } from "./widget";
 
@@ -111,7 +112,9 @@ const isLogEnabled = computed(() => AppConfig().readClientLog);
 const logController = Host.onEvent("MAIN->CLIENT::game-log", ({ lines }) => {
   for (const line of lines) store.handleLine(line);
 });
+const leagues = useLeagues();
 const unsubscribe = store.onOffer((trade) => {
+  if (trade.direction === "outgoing") leagues.notice(trade.league);
   if (
     Host.isElectron &&
     props.config.playSound &&

@@ -46,10 +46,10 @@ describe("unidentified item tests", () => {
   });
 
   it.each([
-    [ItemRarity.Magic, true],
-    [ItemRarity.Rare, true],
+    [ItemRarity.Magic, false],
+    [ItemRarity.Rare, false],
     [ItemRarity.Unique, false],
-  ])("#. Should be enabled by default only on uniques", (rarity, disabled) => {
+  ])("#. Should be enabled by default", (rarity, disabled) => {
     const item: ParsedItem = {
       ...createTestItem(),
       isUnidentified: true,
@@ -62,11 +62,11 @@ describe("unidentified item tests", () => {
   });
 
   it.each([
-    [2, true],
-    [3, true],
-    [4, true],
+    [2, false],
+    [3, false],
+    [4, false],
     [5, false],
-  ])("#. Should be enabled by default only on T5", (tier, disabled) => {
+  ])("#. Should be enabled by default on any tier", (tier, disabled) => {
     const item: ParsedItem = {
       ...createTestItem(),
       isUnidentified: true,

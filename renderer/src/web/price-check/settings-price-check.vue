@@ -17,6 +17,9 @@
       </div>
       <template v-else-if="leagues.list.value.length">
         <div class="mb-2 flex flex-col items-start gap-1 whitespace-nowrap">
+          <ui-radio v-model="leagueId" :value="null">{{
+            t(":league_auto", [currentLeague])
+          }}</ui-radio>
           <ui-radio
             v-for="league of leagues.list.value"
             :key="league.id"
@@ -187,6 +190,9 @@
         v-model="collapseListings"
         >{{ t(":accurate_collapsed") }}</ui-checkbox
       >
+      <ui-checkbox class="mx-2 mb-4" v-model="keepOpen">{{
+        t(":keep_open")
+      }}</ui-checkbox>
       <div class="mx-2 mb-2">
         <div class="mb-1 flex-1">{{ t(":auto_search") }}</div>
         <div class="mb-4 flex">
@@ -271,6 +277,7 @@ import UiToggle from "@/web/ui/UiToggle.vue";
 import UiErrorBox from "@/web/ui/UiErrorBox.vue";
 import { configModelValue, configProp, findWidget } from "../settings/utils.js";
 import type { PriceCheckWidget } from "@/web/overlay/interfaces";
+import { findCurrentLeague } from "@/web/background/current-league";
 import { useLeagues } from "../background/Leagues";
 import { getAugmentNameByRef } from "./filters/fill-augments.js";
 import { usePoeninja } from "../background/Prices.js";
@@ -303,7 +310,15 @@ export default defineComponent({
 
     return {
       t,
-      leagueId: configModelValue(() => props.config, "leagueId"),
+      currentLeague: computed(() => findCurrentLeague(leagues.list.value)),
+      leagueId: computed<string | null | undefined>({
+        get: () => (props.config.leagueAuto ? null : props.config.leagueId),
+        set: (value) => {
+          props.config.leagueAuto = value == null;
+          props.config.leagueId =
+            value ?? findCurrentLeague(leagues.list.value);
+        },
+      }),
       customLeagueId: computed<string>({
         get: () =>
           !leagues.list.value.some(
@@ -312,6 +327,7 @@ export default defineComponent({
             ? (props.config.leagueId ?? "")
             : "",
         set: (value) => {
+          props.config.leagueAuto = false;
           props.config.leagueId = value;
         },
       }),
@@ -340,6 +356,7 @@ export default defineComponent({
           : null,
       ),
       hotkeyLocked: computed(() => configWidget.value.hotkeyLocked),
+      keepOpen: configModelValue(() => configWidget.value, "keepOpen"),
       smartInitialSearch: configModelValue(
         () => configWidget.value,
         "smartInitialSearch",

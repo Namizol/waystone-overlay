@@ -8,7 +8,11 @@ import type { UpdateInfo } from "../../ipc/types";
  * electron-builder.yml, which is included in the build as app-update.yml
  */
 
+const CHECK_INTERVAL_MS = 4 * 60 * 60 * 1000;
+const RETRY_INTERVAL_MS = 15 * 60 * 1000;
+
 export class AppUpdater {
+  private _retryTimer: NodeJS.Timeout | undefined;
   private _checkedAtStartup = false;
   private _info: UpdateInfo = { state: "initial" };
 
@@ -33,7 +37,7 @@ export class AppUpdater {
     private server: ServerEvents,
     private logger: Logger,
   ) {
-    setInterval(this.check, 16 * 60 * 60 * 1000);
+    setInterval(this.check, CHECK_INTERVAL_MS);
 
     this.server.onEventAnyClient("CLIENT->MAIN::user-action", ({ action }) => {
       if (action === "check-for-update") {
@@ -69,6 +73,8 @@ export class AppUpdater {
     autoUpdater.on("error", (err) => {
       this.logger.write(`error [AppUpdater] ${err.message.split("\n", 1)[0]}`);
       this.info = { state: "error", checkedAt: Date.now() };
+      clearTimeout(this._retryTimer);
+      this._retryTimer = setTimeout(this.check, RETRY_INTERVAL_MS);
     });
     autoUpdater.on("update-downloaded", (info: { version: string }) => {
       this.info = { state: "update-downloaded", version: info.version };
@@ -92,6 +98,7 @@ export class AppUpdater {
   }
 
   private check = async () => {
+    clearTimeout(this._retryTimer);
     try {
       await autoUpdater.checkForUpdates();
     } catch {

@@ -2,6 +2,7 @@ import { computed, shallowRef, readonly } from "vue";
 import { createGlobalState } from "@vueuse/core";
 import { AppConfig, poeWebApi } from "@/web/Config";
 import { Host } from "./IPC";
+import { findCurrentLeague } from "./current-league";
 
 // pc-ggg, pc-garena
 // const PERMANENT_SC = ['Standard', '標準模式']
@@ -59,23 +60,30 @@ export const useLeagues = createGlobalState(() => {
         return { id: league.id, isPopular: true, text: league.text };
       });
 
+      if (AppConfig().leagueAuto) {
+        selectedId.value = noticedId ?? findCurrentLeague(tradeLeagues.value);
+        return;
+      }
+
       const leagueIsAlive = tradeLeagues.value.some(
         (league) => league.id === selectedId.value,
       );
       if (!leagueIsAlive && !isPrivateLeague(selectedId.value ?? "")) {
-        if (tradeLeagues.value.length > 2) {
-          const TMP_CHALLENGE = 2;
-          selectedId.value = tradeLeagues.value[TMP_CHALLENGE].id;
-        } else {
-          const STANDARD = 0;
-          selectedId.value = tradeLeagues.value[STANDARD].id;
-        }
+        selectedId.value = findCurrentLeague(tradeLeagues.value);
       }
     } catch (e) {
       error.value = (e as Error).message;
     } finally {
       isLoading.value = false;
     }
+  }
+
+  /** Player can buy items only in the league of current character */
+  let noticedId: string | undefined;
+  function notice(id: string) {
+    if (!tradeLeagues.value.some((league) => league.id === id)) return;
+    noticedId = id;
+    if (AppConfig().leagueAuto) selectedId.value = id;
   }
 
   return {
@@ -85,6 +93,7 @@ export const useLeagues = createGlobalState(() => {
     selected,
     list: readonly(tradeLeagues),
     load,
+    notice,
   };
 });
 

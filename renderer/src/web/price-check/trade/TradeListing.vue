@@ -155,6 +155,7 @@ import TradeLinks from "./TradeLinks.vue";
 import PriceEstimate from "./PriceEstimate.vue";
 import TradeItem from "./TradeItem.vue";
 import { useTradeApi } from "./trade-api";
+import { retryAfterSeconds } from "./live-price";
 import { GEM, GRANTS_REAL_SKILL } from "@/parser/meta";
 import ItemSumPrice from "@/web/ui/ItemSumPrice.vue";
 import ExtractionValue from "./ExtractionValue.vue";
@@ -215,9 +216,9 @@ export default defineComponent({
       if (id !== lastSearch) return;
       isSearching.value = false;
       if (!error.value && searchResult.value?.total === 0) ctx.emit("empty");
-      const seconds = error.value?.match(/^Retry after (\d+) seconds$/)?.[1];
-      if (!seconds || Number(seconds) > MAX_AUTO_RETRY_SECONDS) return;
-      retryTimer = setTimeout(execSearch, (Number(seconds) + 1) * 1000);
+      const seconds = retryAfterSeconds(error.value);
+      if (seconds == null || seconds > MAX_AUTO_RETRY_SECONDS) return;
+      retryTimer = setTimeout(execSearch, (seconds + 1) * 1000);
     }
     onUnmounted(() => {
       lastSearch = -1;

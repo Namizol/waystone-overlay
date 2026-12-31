@@ -39,6 +39,8 @@ export interface PriceCheckWidget extends Widget {
   hotkey: string | null;
   hotkeyHold: string;
   hotkeyLocked: string | null;
+  /** window opened by `hotkey` stays when keys are released */
+  keepOpen: boolean;
   showSeller: false | "account" | "ign";
   searchStatRange: number;
   showRateLimitState: boolean;
