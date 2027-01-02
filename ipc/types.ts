@@ -285,6 +285,8 @@ type IpcBuildFile = Event<
   {
     result: "saved" | "already-exists" | "not-a-build" | "failed";
     fileName: string;
+    /** Number of files, when it is a folder */
+    count?: number;
   }
 >;
 

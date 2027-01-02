@@ -8,7 +8,7 @@ Based on [Exiled Exchange 2](https://github.com/Kvan7/Exiled-Exchange-2) by Kvan
 
 - **Price check** with automatic search, item info, map check, stash search and everything else from Exiled Exchange 2
 - **Playable while open** (Windows): the game keeps the keyboard, a small bar in the game opens every tool with a click
-- **Maxroll builds**: Path of Exile 2 guides from Maxroll.gg in the overlay, downloaded build files are saved to the folder of the in-game Build Planner
+- **Build guides**: Path of Exile 2 guides from Maxroll.gg and Mobalytics.gg in the overlay, downloaded build files are saved to the folder of the in-game Build Planner
 - **Trade panel**: trade requests from `Client.txt` (English and German) with buttons for invite, trade, kick, hideout and replies
 - **Radial menu** (`F6`): chat commands and tools at the position of the cursor
 - **Session tracker**: timer, profit per hour, CSV and JSON export. Completed trades are added automatically

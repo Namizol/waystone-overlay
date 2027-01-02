@@ -23,6 +23,19 @@
         >
           <i class="fas" :class="icon" />
         </button>
+        <button
+          v-for="item of GUIDE_SITES"
+          :key="item.id"
+          class="rounded px-2 py-1 leading-none"
+          :class="
+            item.id === site.id
+              ? 'bg-gray-700 text-gray-100'
+              : 'hover:bg-gray-700 hover:text-gray-100'
+          "
+          @click="openSite(item)"
+        >
+          {{ item.name }}
+        </button>
         <span class="truncate px-1">{{ title || t(":name") }}</span>
         <button
           class="ml-auto rounded px-2 py-1 leading-none hover:bg-gray-700 hover:text-gray-100"
@@ -69,11 +82,12 @@
 <script lang="ts">
 import type { WidgetSpec } from "../overlay/interfaces";
 import {
-  BUILD_GUIDES_HOME,
   BUILD_GUIDES_PARTITION,
   BUILD_GUIDES_TARGET,
-  isGuideUrl,
+  findGuideSite,
+  GUIDE_SITES,
   type BuildGuidesWidget,
+  type GuideSite,
 } from "./widget";
 
 export default {
@@ -96,7 +110,7 @@ export default {
         toggleKey: null,
         width: 40,
         height: 65,
-        lastUrl: BUILD_GUIDES_HOME,
+        lastUrl: GUIDE_SITES[0].home,
       };
     },
   } satisfies WidgetSpec,
@@ -132,9 +146,24 @@ const { t } = useI18nNs("build_guides");
 const webview = shallowRef<Webview | null>(null);
 const title = shallowRef("");
 const isReady = shallowRef(false);
-const startUrl = isGuideUrl(props.config.lastUrl)
+const site = shallowRef<GuideSite>(
+  findGuideSite(props.config.lastUrl) ?? GUIDE_SITES[0],
+);
+const startUrl = findGuideSite(props.config.lastUrl)
   ? props.config.lastUrl
-  : BUILD_GUIDES_HOME;
+  : site.value.home;
+
+function openUrl(url: string) {
+  // rejected when the page redirects
+  webview.value?.loadURL(url).catch(() => {});
+}
+
+function openSite(newSite: GuideSite) {
+  if (newSite.id === site.value.id) return;
+  site.value = newSite;
+  title.value = "";
+  openUrl(props.config.lastUrls?.[newSite.id] ?? newSite.home);
+}
 
 const BUTTONS = [
   {
@@ -148,8 +177,7 @@ const BUTTONS = [
     id: "home",
     icon: "fa-home",
     action: () => {
-      // rejected when the page redirects
-      webview.value?.loadURL(BUILD_GUIDES_HOME).catch(() => {});
+      openUrl(site.value.home);
     },
   },
   {
@@ -175,9 +203,15 @@ watch(
 watch(webview, (el) => {
   if (!el) return;
   const rememberUrl = (e: Event & { url?: string; isMainFrame?: boolean }) => {
-    if (e.isMainFrame !== false && e.url && isGuideUrl(e.url)) {
-      props.config.lastUrl = e.url;
-    }
+    if (e.isMainFrame === false || !e.url) return;
+    const urlSite = findGuideSite(e.url);
+    if (!urlSite) return;
+    site.value = urlSite;
+    props.config.lastUrl = e.url;
+    props.config.lastUrls = {
+      ...props.config.lastUrls,
+      [urlSite.id]: e.url,
+    };
   };
   el.addEventListener("dom-ready", () => {
     isReady.value = true;
@@ -212,7 +246,9 @@ function showNotice(text: string, isError: boolean) {
 const controllers = [
   Host.onEvent("MAIN->CLIENT::build-file", (e) => {
     showNotice(
-      t(`:${e.result}`, [e.fileName]),
+      t(`:${e.result}`, [
+        e.count ? t(":folder", [e.fileName, e.count]) : e.fileName,
+      ]),
       e.result === "not-a-build" || e.result === "failed",
     );
   }),

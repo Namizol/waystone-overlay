@@ -669,9 +669,9 @@
     "ref_channels": "Global, Party, Trade, Guild, Whisper"
   },
   "build_guides": {
-    "name": "Maxroll builds",
-    "toggle_key": "Open / close Maxroll builds",
-    "home": "Build guides",
+    "name": "Build guides",
+    "toggle_key": "Open / close build guides",
+    "home": "Overview",
     "back": "Back",
     "reload": "Reload",
     "open_folder": "Open builds folder",
@@ -679,6 +679,7 @@
     "already-exists": "Already saved: {0}",
     "not-a-build": "Not a PoE2 build file: {0}",
     "failed": "Could not save: {0}",
+    "folder": "{0} (files: {1})",
     "load_failed": "The page could not be loaded."
   }
 }

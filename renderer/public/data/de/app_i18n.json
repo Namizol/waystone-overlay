@@ -618,9 +618,9 @@
     "ref_channels": "Global, Gruppe, Handel, Gilde, Flüstern"
   },
   "build_guides": {
-    "name": "Maxroll-Builds",
-    "toggle_key": "Maxroll-Builds öffnen / schließen",
-    "home": "Build-Guides",
+    "name": "Build-Guides",
+    "toggle_key": "Build-Guides öffnen / schließen",
+    "home": "Übersicht",
     "back": "Zurück",
     "reload": "Neu laden",
     "open_folder": "Build-Ordner öffnen",
@@ -628,6 +628,7 @@
     "already-exists": "Schon gespeichert: {0}",
     "not-a-build": "Keine PoE2-Build-Datei: {0}",
     "failed": "Konnte nicht gespeichert werden: {0}",
+    "folder": "{0} (Dateien: {1})",
     "load_failed": "Die Seite konnte nicht geladen werden."
   }
 }

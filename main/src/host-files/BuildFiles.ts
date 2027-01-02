@@ -7,6 +7,8 @@ import type { Logger } from "../RemoteLogger";
 import type { IpcEventPayload } from "../../../ipc/types";
 import {
   isBuildFile,
+  toBuildFolderName,
+  unpackBuilds,
   isGuideUrl,
   isWebUrl,
   MAX_BUILD_SIZE,
@@ -72,14 +74,15 @@ export class BuildFiles {
   }
 
   private handleDownload(item: DownloadItem) {
-    const fileName = toBuildFileName(item.getFilename());
+    const folderName = toBuildFolderName(item.getFilename());
+    const fileName = folderName ?? toBuildFileName(item.getFilename());
     if (!fileName || item.getTotalBytes() > MAX_BUILD_SIZE) {
       item.cancel();
       this.report("not-a-build", item.getFilename());
       return;
     }
 
-    const tempPath = path.join(app.getPath("temp"), `${randomUUID()}.build`);
+    const tempPath = path.join(app.getPath("temp"), `${randomUUID()}.tmp`);
     item.setSavePath(tempPath);
     item.on("updated", () => {
       // size is not always known in advance
@@ -89,6 +92,16 @@ export class BuildFiles {
       try {
         if (state !== "completed") {
           this.report("failed", fileName);
+          return;
+        }
+        if (folderName) {
+          const builds = unpackBuilds(await fs.readFile(tempPath));
+          if (!builds.size) {
+            this.report("not-a-build", item.getFilename());
+            return;
+          }
+          const saved = await saveFolder(this.buildsPath, folderName, builds);
+          this.report(saved.result, saved.fileName, builds.size);
           return;
         }
         const contents = await fs.readFile(tempPath, "utf8");
@@ -107,16 +120,53 @@ export class BuildFiles {
     });
   }
 
-  private report(result: Result, fileName: string) {
+  private report(result: Result, fileName: string, count?: number) {
     this.server.sendEventTo("broadcast", {
       name: "MAIN->CLIENT::build-file",
-      payload: { result, fileName },
+      payload: { result, fileName, count },
     });
   }
 
   private logError(err: unknown) {
     this.logger.write(`error [BuildFiles] ${(err as Error).message}`);
   }
+}
+
+/** All variants of one build, never changes a folder that already exists. */
+async function saveFolder(
+  parent: string,
+  name: string,
+  builds: Map<string, string>,
+): Promise<{ result: Result; fileName: string }> {
+  await fs.mkdir(parent, { recursive: true });
+  for (let i = 1; i <= MAX_COPIES; ++i) {
+    const folderName = i === 1 ? name : `${name} (${i})`;
+    const folder = path.join(parent, folderName);
+    try {
+      await fs.mkdir(folder);
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== "EEXIST") throw err;
+      if (await hasSameBuilds(folder, builds)) {
+        return { result: "already-exists", fileName: folderName };
+      }
+      continue;
+    }
+    for (const [fileName, contents] of builds) {
+      await fs.writeFile(path.join(folder, fileName), contents, "utf8");
+    }
+    return { result: "saved", fileName: folderName };
+  }
+  throw new Error(`Too many folders with the name "${name}"`);
+}
+
+async function hasSameBuilds(folder: string, builds: Map<string, string>) {
+  for (const [fileName, contents] of builds) {
+    const existing = await fs
+      .readFile(path.join(folder, fileName), "utf8")
+      .catch(() => null);
+    if (existing !== contents) return false;
+  }
+  return true;
 }
 
 /** Never overwrites a different build. */
